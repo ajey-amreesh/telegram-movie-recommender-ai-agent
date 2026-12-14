@@ -1,4 +1,3 @@
-
 # 🎬 Telegram Movie & Series Recommender AI Agent
 
 An intelligent Telegram-based movie and series discovery system built with n8n, TMDB API, and Telegram Bot API. Designed to support personalised recommendations, direct title searches, interactive media cards, session-based recommendation navigation, and persistent user watchlists.
@@ -9,7 +8,7 @@ The goal was to build more than a basic recommendation bot that simply returns m
 
 The system allows users to discover movies and TV series, explore detailed information, access trailers and streaming availability, save titles to personal watchlists, and request additional recommendations within an interactive Telegram experience.
 
-The system is built using a modular n8n architecture comprising approximately 20 interconnected workflows, each handling specific responsibilities across request processing, AI-driven intent routing, recommendation discovery, direct information retrieval, callback handling, user management, and Telegram interactions.
+The system is built using a modular n8n architecture comprising approximately 20 interconnected workflows, each handling specific responsibilities across request processing, intent-based routing, recommendation discovery, direct information retrieval, callback handling, user management, and Telegram interactions.
 
 This separation allows individual components to operate independently while working together through a structured central routing system.
 
@@ -31,7 +30,7 @@ This separation allows individual components to operate independently while work
 
 The system receives Telegram messages, commands, and callback queries through a Telegram Trigger.
 
-Incoming updates are normalised into a consistent structure. An intent parser identifies the request and prepares the information required by the main router.
+Incoming updates are normalised into a consistent data structure. An intent parser identifies the request and prepares the information required by the main router.
 
 The router dispatches requests into dedicated workflows:
 
@@ -125,15 +124,41 @@ These challenges required examining actual request and response payloads, refini
 
 ## 🛠️ Technology Stack
 
-- **Workflow Automation:** n8n
-- **Media Discovery & Information:** TMDB API
-- **User Interface & Interactions:** Telegram Bot API
-- **Connectivity:** Cloudflare Workers
-- **Integration:** HTTP Requests, APIs, Webhooks, JSON
+| Category | Technologies |
+|---|---|
+| Workflow Automation | n8n |
+| Media Discovery & Information | TMDB API |
+| User Interface & Interactions | Telegram Bot API |
+| Connectivity | Cloudflare Workers |
+| Data & Integration | JSON, HTTP Requests, REST APIs, Webhooks |
+
+## 📂 Workflow Architecture Showcase
+
+The project consists of approximately 20 interconnected n8n workflows, organised into dedicated functional groups.
+
+The architecture screenshots provide a visual overview of the individual workflow structures and how the different components contribute to the overall system.
+
+**[📁 Explore the Workflow Architecture Screenshots](./workflow_screenshots/)**
+
+The collection covers:
+- Main Telegram routing and request handling
+- Recommendation processing
+- Movie and series information retrieval
+- User library and watchlist management
+- Telegram commands and callback routing
+- Supporting workflow components
+
+## 📄 Complete Technical Documentation
+
+The complete project documentation provides detailed explanations of the system architecture, workflow responsibilities, implementation logic, technical challenges, and actual Telegram output.
+
+**[📖 View Complete Technical Documentation (PDF)](./project_summary.pdf)**
+
+The 16-page document includes actual application screenshots demonstrating recommendation cards, direct movie and series searches, and watchlist interactions.
 
 ## 🎥 Project Demonstrations
 
-The following six-part walkthrough covers the project architecture, workflow implementation, testing, and Telegram interactions.
+The following six-part technical walkthrough covers the project architecture, workflow implementation, testing, and Telegram interactions.
 
 ### Part 1 — Introduction & Challenges
 
@@ -161,13 +186,22 @@ The following six-part walkthrough covers the project architecture, workflow imp
 
 **Language Note:** The original demonstrations are narrated in Tamil to make the technical walkthrough accessible to my native-speaking community. English subtitles are available through YouTube CC → Auto-translate → English. The project documentation is provided in English.
 
-## 📷 Application Screenshots
+## 🔒 Complete Workflow Implementation
 
-Screenshots of the Telegram welcome command, recommendation cards, next-recommendation behaviour, direct movie search, and series-season information will be included here.
+The complete n8n workflow exports and supporting implementation files are maintained in a separate private repository.
+
+The implementation is kept under restricted access to protect the complete workflow architecture, detailed implementation logic, and reusable development assets from unrestricted distribution.
+
+The public repository provides an overview of the system, architecture screenshots, technical documentation, and working demonstrations, while the private repository maintains the corresponding complete implementation.
+
+**Private Implementation Repository:**
+
+[🔐 Telegram Movie Recommender — Complete n8n Workflows](https://github.com/ajey-amreesh/telegram-movie-recommender-n8n-workflows/tree/main/n8n_json_workflow)
+
+Access to the complete implementation can be arranged for authorised technical reviewers during interviews or professional evaluations.
 
 ## 🎯 Project Outcome
 
 The result is an integrated Telegram movie and series assistant that combines recommendation discovery, direct information retrieval, interactive navigation, and personal watchlist management.
 
-I designed, connected, tested, and refined the workflows, including their routing logic, data structures, API integrations, callback handling, and Telegram presentation.
-
+I designed, connected, tested, and refined the workflows, including their routing logic, data structures, API integrations, callback handling, and final Telegram presentation.
