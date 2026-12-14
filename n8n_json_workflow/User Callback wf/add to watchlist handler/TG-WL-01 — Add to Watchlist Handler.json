@@ -1,0 +1,649 @@
+{
+  "name": "TG-WL-01 — Add to Watchlist Handler",
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "\nconst items = $input.all();\n\nfunction fail(code, message, details = null) {\n  return [{\n    json: {\n      attempt: false,\n      payload: null,\n      error: {\n        code,\n        message,\n        details\n      }\n    }\n  }];\n}\n\n// Exactly one Telegram callback input is expected.\nif (items.length !== 1) {\n  return fail(\n    \"WATCHLIST_INPUT_COUNT_INVALID\",\n    `Expected one input item but received ${items.length}.`\n  );\n}\n\nconst root = items[0].json;\n\nif (root.attempt !== true || !root.payload) {\n  return fail(\n    \"WATCHLIST_INPUT_INVALID\",\n    \"A valid Telegram trigger payload is required.\"\n  );\n}\n\nconst source = root.payload;\nconst originalCallback = source.originalUpdate?.callback_query;\nconst originalMessage = originalCallback?.message;\n\n// Validate callback update.\nif (\n  source.updateType !== \"callback_query\" ||\n  !originalCallback\n) {\n  return fail(\n    \"WATCHLIST_CALLBACK_INVALID\",\n    \"A Telegram callback query is required.\"\n  );\n}\n\n// Get callback data.\nconst callbackData =\n  source.callback?.data ??\n  originalCallback.data ??\n  null;\n\nif (typeof callbackData !== \"string\") {\n  return fail(\n    \"WATCHLIST_CALLBACK_DATA_MISSING\",\n    \"Watchlist callback data is missing.\"\n  );\n}\n\n// Expected format: wl:add:movie:581392\nconst parts = callbackData.split(\":\");\n\nif (\n  parts.length !== 4 ||\n  parts[0] !== \"wl\" ||\n  parts[1] !== \"add\"\n) {\n  return fail(\n    \"WATCHLIST_CALLBACK_FORMAT_INVALID\",\n    \"The callback must follow wl:add:mediaType:tmdbId format.\",\n    { callbackData }\n  );\n}\n\nconst mediaType = parts[2];\nconst tmdbId = Number(parts[3]);\n\nif (![\"movie\", \"tv\"].includes(mediaType)) {\n  return fail(\n    \"WATCHLIST_MEDIA_TYPE_INVALID\",\n    \"Only movie and tv media types are supported.\",\n    { mediaType }\n  );\n}\n\nif (\n  !Number.isSafeInteger(tmdbId) ||\n  tmdbId <= 0\n) {\n  return fail(\n    \"WATCHLIST_TMDB_ID_INVALID\",\n    \"A valid positive TMDB ID is required.\",\n    { receivedTmdbId: parts[3] }\n  );\n}\n\n// Extract Telegram user and chat.\nconst userId = source.user?.id ?? originalCallback.from?.id;\nconst chatId =\n  source.chat?.id ??\n  originalMessage?.chat?.id;\n\nconst callbackId =\n  source.callback?.id ??\n  originalCallback.id;\n\nconst messageId =\n  source.callback?.messageId ??\n  originalMessage?.message_id;\n\nif (\n  userId === null ||\n  userId === undefined ||\n  chatId === null ||\n  chatId === undefined ||\n  !callbackId\n) {\n  return fail(\n    \"WATCHLIST_TELEGRAM_CONTEXT_MISSING\",\n    \"Telegram user, chat or callback identification is missing.\"\n  );\n}\n\n// Extract the title and year from the original Telegram caption.\nconst rawCaption =\n  originalMessage?.caption ??\n  originalMessage?.text ??\n  null;\n\nif (typeof rawCaption !== \"string\" || !rawCaption.trim()) {\n  return fail(\n    \"WATCHLIST_TITLE_SOURCE_MISSING\",\n    \"The original Telegram message does not contain a caption.\"\n  );\n}\n\nconst cleanCaption = rawCaption\n  .replace(/<[^>]*>/g, \"\")\n  .trim();\n\nconst titleLine = cleanCaption.split(/\\r?\\n/)[0].trim();\n\nconst titleMatch = titleLine.match(/^(.*?)\\s*\\((\\d{4})\\)$/);\n\nconst title = (titleMatch ? titleMatch[1] : titleLine).trim();\nconst releaseYear = titleMatch ? Number(titleMatch[2]) : null;\n\nif (!title) {\n  return fail(\n    \"WATCHLIST_TITLE_INVALID\",\n    \"Could not extract a valid movie or series title.\"\n  );\n}\n\n// Select the largest available Telegram poster.\nconst photos = Array.isArray(originalMessage?.photo)\n  ? [...originalMessage.photo]\n  : [];\n\nphotos.sort((a, b) =>\n  Number(b.file_size ?? b.width * b.height ?? 0) -\n  Number(a.file_size ?? a.width * a.height ?? 0)\n);\n\nconst posterFileId = photos[0]?.file_id ?? null;\n\n// Use Telegram's received timestamp when available.\nconst receivedAt = source.receivedAtUtc;\nconst addedAtUtc =\n  typeof receivedAt === \"string\" &&\n  !Number.isNaN(Date.parse(receivedAt))\n    ? new Date(receivedAt).toISOString()\n    : new Date().toISOString();\n\n// Create a deterministic, user-specific duplicate key.\nconst normalizedUserId = String(userId);\nconst normalizedChatId = String(chatId);\n\nconst watchlistKey =\n  `${normalizedUserId}:${mediaType}:${tmdbId}`;\n\nreturn [{\n  json: {\n    attempt: true,\n    payload: {\n      watchlistRecord: {\n        watchlist_key: watchlistKey,\n        user_id: normalizedUserId,\n        chat_id: normalizedChatId,\n        tmdb_id: tmdbId,\n        media_type: mediaType,\n        title,\n        release_year: releaseYear,\n        poster_file_id: posterFileId,\n        caption: cleanCaption,\n        added_at_utc: addedAtUtc\n      },\n\n      callbackContext: {\n        callbackId: String(callbackId),\n        messageId: messageId ?? null,\n        callbackData\n      }\n    },\n    error: null\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        528,
+        336
+      ],
+      "id": "d19abc9d-a8c4-4105-9dae-018536b434e4",
+      "name": "Validate & Extract Watchlist Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst items = $input.all();\n\n// Retrieve the original validated request.\nconst original = $(\"Validate & Extract Watchlist Request\").first()?.json;\n\nfunction fail(code, message, details = null) {\n  return [{\n    json: {\n      attempt: false,\n      payload: null,\n      error: {\n        code,\n        message,\n        details\n      }\n    }\n  }];\n}\n\n// Validate original request.\nif (\n  original?.attempt !== true ||\n  !original?.payload?.watchlistRecord ||\n  !original?.payload?.callbackContext\n) {\n  return fail(\n    \"WATCHLIST_REQUEST_CONTEXT_MISSING\",\n    \"The original validated watchlist request could not be retrieved.\"\n  );\n}\n\nconst newRecord = original.payload.watchlistRecord;\nconst callbackContext = original.payload.callbackContext;\n\n// Validate the new record data.\nif (\n  !newRecord.watchlist_key ||\n  !newRecord.user_id ||\n  ![\"movie\", \"tv\"].includes(newRecord.media_type) ||\n  !Number.isSafeInteger(newRecord.tmdb_id) ||\n  newRecord.tmdb_id <= 0\n) {\n  return fail(\n    \"WATCHLIST_RECORD_INVALID\",\n    \"The prepared watchlist record is incomplete or invalid.\"\n  );\n}\n\n// More than one match indicates a data-integrity problem.\nif (items.length > 1) {\n  return fail(\n    \"WATCHLIST_DUPLICATE_RECORDS_FOUND\",\n    \"Multiple matching watchlist records were returned.\",\n    { matchingRecords: items.length }\n  );\n}\n\n// Data Table may return an empty item when no matching row exists.\nlet existingRecord = null;\n\nif (items.length === 1) {\n  const result = items[0].json ?? {};\n\n  const hasRecord =\n    Object.keys(result).length > 0 &&\n    result.watchlist_key !== undefined &&\n    result.watchlist_key !== null &&\n    result.watchlist_key !== \"\";\n\n  if (hasRecord) {\n    existingRecord = result;\n  }\n}\n\n// Existing record: verify that it really matches the request.\nif (existingRecord) {\n  const matches =\n    String(existingRecord.user_id) === String(newRecord.user_id) &&\n    String(existingRecord.media_type) === String(newRecord.media_type) &&\n    Number(existingRecord.tmdb_id) === Number(newRecord.tmdb_id) &&\n    String(existingRecord.watchlist_key) === String(newRecord.watchlist_key);\n\n  if (!matches) {\n    return fail(\n      \"WATCHLIST_LOOKUP_RESULT_MISMATCH\",\n      \"The retrieved record does not match the requested watchlist entry.\"\n    );\n  }\n}\n\n// Return a consistent output for both routes.\nconst isNew = existingRecord === null;\n\nreturn [{\n  json: {\n    attempt: true,\n    payload: {\n      decision: isNew ? \"new_entry\" : \"already_exists\",\n      isNew,\n      isExisting: !isNew,\n\n      // Preserve this for the Insert New Record node.\n      watchlistRecord: newRecord,\n\n      // Available for the already-added route.\n      existingRecord,\n\n      callbackContext,\n\n      confirmation: {\n        chatId: callbackContext.chatId,\n        text: isNew\n          ? `✅ <b>${newRecord.title}</b> has been added to your watchlist!`\n          : `ℹ️ <b>${newRecord.title}</b> is already in your watchlist.`\n      }\n    },\n    error: null\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        976,
+        336
+      ],
+      "id": "75741bbf-3fc2-4e85-b6c9-0cb06f7e1fe6",
+      "name": "Validate New or Existing Watchlist Request"
+    },
+    {
+      "parameters": {
+        "inputSource": "jsonExample",
+        "jsonExample": "{\n  \"attempt\":null,\n  \"payload\":{}\n}"
+      },
+      "id": "c055762a-8fe7-4141-a639-df2372f30060",
+      "typeVersion": 1.1,
+      "name": "Add to Watchlist Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        256,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "TpaTwLBMAFa1ejWi",
+          "mode": "list",
+          "cachedResultName": "TG User Watchlist Import",
+          "cachedResultUrl": "/projects/NJC6Ys8qF5TrQDD1/datatables/TpaTwLBMAFa1ejWi"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "user_id",
+              "keyValue": "={{ $json.payload.watchlistRecord.user_id }}"
+            },
+            {
+              "keyName": "media_type",
+              "keyValue": "={{ $json.payload.watchlistRecord.media_type }}"
+            },
+            {
+              "keyName": "tmdb_id",
+              "keyValue": "={{ $json.payload.watchlistRecord.tmdb_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        752,
+        336
+      ],
+      "id": "dacba766-7f52-4ebd-8cdc-434d1470a940",
+      "name": "Get database for Duplication",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.payload.decision }}",
+                    "rightValue": "new_entry",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "d75dd892-a4f6-4eb5-a3d1-b8e06249930c"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "8edd97ac-36a4-431f-9cbc-42e408fc5a94",
+                    "leftValue": "={{ $json.payload.decision }}",
+                    "rightValue": "already_exists",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "f9009165-64b0-4ad2-94cb-592c9c35f6ce",
+                    "leftValue": "={{ $json.attempt }}",
+                    "rightValue": false,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        1200,
+        320
+      ],
+      "id": "dc2b0457-7a68-4a60-a99f-5e77cde2289b",
+      "name": "Is New or Existing Watchlist Request by User"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "TpaTwLBMAFa1ejWi",
+          "mode": "list",
+          "cachedResultName": "TG User Watchlist Import",
+          "cachedResultUrl": "/projects/NJC6Ys8qF5TrQDD1/datatables/TpaTwLBMAFa1ejWi"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "added_at_utc": "={{ $json.payload.watchlistRecord.added_at_utc }}",
+            "watchlist_key": "={{ $json.payload.watchlistRecord.watchlist_key }}",
+            "user_id": "={{ $json.payload.watchlistRecord.user_id }}",
+            "chat_id": "={{ $json.payload.watchlistRecord.chat_id }}",
+            "tmdb_id": "={{ $json.payload.watchlistRecord.tmdb_id }}",
+            "media_type": "={{ $json.payload.watchlistRecord.media_type }}",
+            "title": "={{ $json.payload.watchlistRecord.title }}",
+            "release_year": "={{ $json.payload.watchlistRecord.release_year }}",
+            "poster_file_id": "={{ $json.payload.watchlistRecord.poster_file_id }}",
+            "caption": "={{ $json.payload.watchlistRecord.caption }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "watchlist_key",
+              "displayName": "watchlist_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "user_id",
+              "displayName": "user_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "tmdb_id",
+              "displayName": "tmdb_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "media_type",
+              "displayName": "media_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "release_year",
+              "displayName": "release_year",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "poster_file_id",
+              "displayName": "poster_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "caption",
+              "displayName": "caption",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "added_at_utc",
+              "displayName": "added_at_utc",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1504,
+        64
+      ],
+      "id": "75a13b1b-9545-44d8-a71c-1dd7c4a6c9b2",
+      "name": "Create a New Watchlist"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Is New or Existing Watchlist Request by User').item.json.payload.watchlistRecord.chat_id }}",
+        "text": "={{ $('Is New or Existing Watchlist Request by User').item.json.payload.confirmation.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1728,
+        64
+      ],
+      "id": "e4853bab-8c42-407f-b2ce-4eb468a815e9",
+      "name": "Send Added to Watchlist Confirmation",
+      "webhookId": "0959a671-599f-42fc-ad58-cb83ba62685d",
+      "credentials": {
+        "telegramApi": {
+          "id": "ut3VpcTL8hjVNN9O",
+          "name": "Telegram Movie/Series Recommender AI Agent"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.payload.watchlistRecord.chat_id }}",
+        "text": "={{ $json.payload.confirmation.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1536,
+        336
+      ],
+      "id": "7c1b9b95-97ab-4859-bcd8-6539b762d114",
+      "name": "Send Already Added to Watchlist Confirmation",
+      "webhookId": "0959a671-599f-42fc-ad58-cb83ba62685d",
+      "credentials": {
+        "telegramApi": {
+          "id": "ut3VpcTL8hjVNN9O",
+          "name": "Telegram Movie/Series Recommender AI Agent"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "J0KvOG0meNJADwTA",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/J0KvOG0meNJADwTA",
+          "cachedResultName": "All Error Handler"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "aField",
+              "displayName": "aField",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "aNumber",
+              "displayName": "aNumber",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "thisFieldAcceptsAnyType",
+              "displayName": "thisFieldAcceptsAnyType",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "anArray",
+              "displayName": "anArray",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "array"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1520,
+        592
+      ],
+      "id": "4dc0c298-ba98-409a-aea8-701c20729d2e",
+      "name": "Error Branch"
+    }
+  ],
+  "pinData": {
+    "Add to Watchlist Trigger": [
+      {
+        "json": {
+          "attempt": true,
+          "payload": {
+            "schemaVersion": "1.0",
+            "receivedAtUtc": "2026-11-28T13:39:25.535Z",
+            "updateId": 48198990,
+            "updateType": "callback_query",
+            "routeKey": "callback",
+            "originalUpdate": {
+              "update_id": 48198990,
+              "callback_query": {
+                "id": "745580542889386778",
+                "from": {
+                  "id": 6616044941,
+                  "is_bot": false,
+                  "first_name": "Ajey",
+                  "language_code": "en"
+                },
+                "message": {
+                  "message_id": 59,
+                  "from": {
+                    "id": 8567826051,
+                    "is_bot": true,
+                    "first_name": "Telegram Movie/Series Recommender AI Agent",
+                    "username": "top_movie_series_bot"
+                  },
+                  "chat": {
+                    "id": 6616044941,
+                    "first_name": "Ajey",
+                    "type": "private"
+                  },
+                  "date": 1795862209,
+                  "photo": [
+                    {
+                      "file_id": "AgACAgQAAxkDAAM7awquwcpRtdjRz1MvEKFgiYzJ_gwAAscPaxsKs81REX9ejNsluv8BAAMCAANzAAM9BA",
+                      "file_unique_id": "AQADxw9rGwqzzVF4",
+                      "file_size": 1452,
+                      "width": 60,
+                      "height": 90
+                    },
+                    {
+                      "file_id": "AgACAgQAAxkDAAM7awquwcpRtdjRz1MvEKFgiYzJ_gwAAscPaxsKs81REX9ejNsluv8BAAMCAANtAAM9BA",
+                      "file_unique_id": "AQADxw9rGwqzzVFy",
+                      "file_size": 23294,
+                      "width": 213,
+                      "height": 320
+                    },
+                    {
+                      "file_id": "AgACAgQAAxkDAAM7awquwcpRtdjRz1MvEKFgiYzJ_gwAAscPaxsKs81REX9ejNsluv8BAAMCAAN4AAM9BA",
+                      "file_unique_id": "AQADxw9rGwqzzVF9",
+                      "file_size": 104635,
+                      "width": 500,
+                      "height": 750
+                    }
+                  ],
+                  "caption": "Godzilla Minus Zero (2026)\n\n⭐ Rating: 7.8/10 (140 votes)\n\n🎭 Genres: Science Fiction, Horror, Action\n\n📅 Release date: 2026-11-03\n\n⏱ 135 minutes\n\n🌐 Language: Japanese, English\n\n🌍 Country: Japan\n\n💬 There is no third time. Everything ends here.\n\n📝 Story\n\nWar reduced Japan to zero, and Godzilla plunged it into minus. Two years have passed since then, and the country has faced agonizing struggles to achieve recovery and finally reclaim its daily life. Just as humanity managed to cling to a hard-won peace, a new threat strikes, crushing hope in an instant. There is no third time. Everything ends here.",
+                  "caption_entities": [
+                    {
+                      "offset": 0,
+                      "length": 26,
+                      "type": "bold"
+                    },
+                    {
+                      "offset": 200,
+                      "length": 45,
+                      "type": "italic"
+                    },
+                    {
+                      "offset": 250,
+                      "length": 5,
+                      "type": "bold"
+                    }
+                  ],
+                  "reply_markup": {
+                    "inline_keyboard": [
+                      [
+                        {
+                          "text": "▶ Watch Trailer",
+                          "url": "https://www.youtube.com/watch?v=pWJjYoqVSjQ"
+                        },
+                        {
+                          "text": "📺 Where to Watch",
+                          "url": "https://www.themoviedb.org/movie/1381071"
+                        },
+                        {
+                          "text": "IMDb",
+                          "url": "https://www.imdb.com/title/tt34384661/"
+                        },
+                        {
+                          "text": "➕ Add to Watchlist",
+                          "callback_data": "wl:add:movie:1381071"
+                        }
+                      ]
+                    ]
+                  }
+                },
+                "chat_instance": "1734389552113137425",
+                "data": "wl:add:movie:1381071"
+              }
+            },
+            "user": {
+              "id": 6616044941,
+              "firstName": "Ajey",
+              "username": null,
+              "languageCode": "en",
+              "isBot": false
+            },
+            "chat": {
+              "id": 6616044941,
+              "type": "private",
+              "title": null,
+              "username": null
+            },
+            "message": {
+              "id": 59,
+              "date": 1795862209
+            },
+            "callback": {
+              "id": "745580542889386778",
+              "data": "wl:add:movie:1381071",
+              "inlineMessageId": null,
+              "chatInstance": "1734389552113137425",
+              "messageId": 59
+            },
+            "command": null
+          }
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Validate & Extract Watchlist Request": {
+      "main": [
+        [
+          {
+            "node": "Get database for Duplication",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate New or Existing Watchlist Request": {
+      "main": [
+        [
+          {
+            "node": "Is New or Existing Watchlist Request by User",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add to Watchlist Trigger": {
+      "main": [
+        [
+          {
+            "node": "Validate & Extract Watchlist Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get database for Duplication": {
+      "main": [
+        [
+          {
+            "node": "Validate New or Existing Watchlist Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is New or Existing Watchlist Request by User": {
+      "main": [
+        [
+          {
+            "node": "Create a New Watchlist",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Already Added to Watchlist Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error Branch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a New Watchlist": {
+      "main": [
+        [
+          {
+            "node": "Send Added to Watchlist Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "e36ee724-5463-450e-9107-988630856924",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0ab4df882dce87d379d6f410aef03e25d5c19e51943d99c338a04e5f08bd0d16"
+  },
+  "nodeGroups": [],
+  "id": "miPe8iwNH2RJGe8f",
+  "tags": []
+}

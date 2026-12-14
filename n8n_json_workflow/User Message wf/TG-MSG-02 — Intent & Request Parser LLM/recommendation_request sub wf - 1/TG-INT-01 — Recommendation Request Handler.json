@@ -1,0 +1,316 @@
+{
+  "name": "TG-INT-01 — Recommendation Request Handler",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "jsonExample",
+        "jsonExample": "{\n  \"attempt\":null,\n  \"payload\":{}\n}"
+      },
+      "id": "c055762a-8fe7-4141-a639-df2372f30060",
+      "typeVersion": 1.1,
+      "name": "recommendation request trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        272,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst items = $input.all();\n\nconst DEFAULT_RESULT_COUNT = 4;\nconst MAX_RESULT_COUNT = 10;\nconst DEFAULT_REGION = \"IN\";\n\nconst isObject = (value) =>\n  value !== null &&\n  typeof value === \"object\" &&\n  !Array.isArray(value);\n\nconst isSafeInteger = (value) =>\n  typeof value === \"number\" &&\n  Number.isSafeInteger(value);\n\nconst hasOwn = (object, key) =>\n  isObject(object) &&\n  Object.prototype.hasOwnProperty.call(object, key);\n\nconst nullableString = (value) =>\n  value === null || typeof value === \"string\";\n\nconst countWords = {\n  one: 1,\n  two: 2,\n  three: 3,\n  four: 4,\n  five: 5,\n  six: 6,\n  seven: 7,\n  eight: 8,\n  nine: 9,\n  ten: 10\n};\n\n// Detect a simple, explicitly requested result count if the\n// Intent Parser has not supplied intentData.requestedCount.\nfunction getCountFromText(text) {\n  const expression =\n    /\\b(?:recommend|suggest|give(?:\\s+me)?|show(?:\\s+me)?|find(?:\\s+me)?|get(?:\\s+me)?|list|pick|provide|i\\s+want|i\\s+need)\\b[\\s\\S]{0,60}?\\b(\\d{1,3}|one|two|three|four|five|six|seven|eight|nine|ten)\\s+(?:(?:[a-z]+(?:-[a-z]+)*)\\s+){0,8}(?:movies?|films?|series|shows?|titles?)\\b/i;\n\n  const match = text.match(expression);\n\n  if (!match) {\n    return null;\n  }\n\n  const raw = match[1].toLowerCase();\n\n  return Object.prototype.hasOwnProperty.call(countWords, raw)\n    ? countWords[raw]\n    : Number(raw);\n}\n\nfunction processItem(root, inputIndex) {\n  const issues = [];\n\n  const addIssue = (path, code, message) => {\n    issues.push({ path, code, message });\n  };\n\n  if (!isObject(root)) {\n    addIssue(\"$\", \"INVALID_INPUT\", \"Input must be an object.\");\n    return failure();\n  }\n\n  // 1. Validate the incoming execution envelope.\n  if (root.attempt !== true) {\n    addIssue(\n      \"attempt\",\n      \"UPSTREAM_ATTEMPT_FAILED\",\n      \"A recommendation request must arrive with attempt=true.\"\n    );\n  }\n\n  if (\n    root.error !== null &&\n    root.error !== undefined\n  ) {\n    addIssue(\n      \"error\",\n      \"UPSTREAM_ERROR_PRESENT\",\n      \"The incoming request contains an upstream error.\"\n    );\n  }\n\n  const p = root.payload;\n\n  if (!isObject(p)) {\n    addIssue(\n      \"payload\",\n      \"PAYLOAD_MISSING\",\n      \"The normalized Telegram payload is missing.\"\n    );\n\n    return failure();\n  }\n\n  // 2. Confirm that the correct intent reached this workflow.\n  if (p.schemaVersion !== \"1.0\") {\n    addIssue(\n      \"payload.schemaVersion\",\n      \"INVALID_SCHEMA_VERSION\",\n      'Expected schemaVersion \"1.0\".'\n    );\n  }\n\n  if (p.routeKey !== \"message\") {\n    addIssue(\n      \"payload.routeKey\",\n      \"WRONG_ROUTE\",\n      'Expected routeKey \"message\".'\n    );\n  }\n\n  if (p.intent !== \"recommendation_request\") {\n    addIssue(\n      \"payload.intent\",\n      \"WRONG_INTENT\",\n      'Expected intent \"recommendation_request\".'\n    );\n  }\n\n  if (p.dispatchKey !== \"recommendation_request\") {\n    addIssue(\n      \"payload.dispatchKey\",\n      \"WRONG_DISPATCH_KEY\",\n      'Expected dispatchKey \"recommendation_request\".'\n    );\n  }\n\n  if (\n    typeof p.intentConfidence !== \"number\" ||\n    !Number.isFinite(p.intentConfidence) ||\n    p.intentConfidence < 0 ||\n    p.intentConfidence > 1\n  ) {\n    addIssue(\n      \"payload.intentConfidence\",\n      \"INVALID_CONFIDENCE\",\n      \"intentConfidence must be between 0 and 1.\"\n    );\n  }\n\n  // 3. Validate user and chat information.\n  if (!isObject(p.user)) {\n    addIssue(\n      \"payload.user\",\n      \"INVALID_USER\",\n      \"The normalized user object is missing.\"\n    );\n  } else {\n    if (\n      !isSafeInteger(p.user.id) ||\n      p.user.id <= 0\n    ) {\n      addIssue(\n        \"payload.user.id\",\n        \"INVALID_USER_ID\",\n        \"The Telegram user ID must be a positive safe integer.\"\n      );\n    }\n\n    if (!nullableString(p.user.firstName)) {\n      addIssue(\n        \"payload.user.firstName\",\n        \"INVALID_FIRST_NAME\",\n        \"firstName must be a string or null.\"\n      );\n    }\n\n    if (!nullableString(p.user.username)) {\n      addIssue(\n        \"payload.user.username\",\n        \"INVALID_USERNAME\",\n        \"username must be a string or null.\"\n      );\n    }\n\n    if (!nullableString(p.user.languageCode)) {\n      addIssue(\n        \"payload.user.languageCode\",\n        \"INVALID_LANGUAGE_CODE\",\n        \"languageCode must be a string or null.\"\n      );\n    }\n\n    if (typeof p.user.isBot !== \"boolean\") {\n      addIssue(\n        \"payload.user.isBot\",\n        \"INVALID_BOT_FLAG\",\n        \"isBot must be a boolean.\"\n      );\n    }\n  }\n\n  if (!isObject(p.chat)) {\n    addIssue(\n      \"payload.chat\",\n      \"INVALID_CHAT\",\n      \"The normalized chat object is missing.\"\n    );\n  } else {\n    if (!isSafeInteger(p.chat.id)) {\n      addIssue(\n        \"payload.chat.id\",\n        \"INVALID_CHAT_ID\",\n        \"chat.id must be a safe integer.\"\n      );\n    }\n\n    if (\n      ![\"private\", \"group\", \"supergroup\", \"channel\"].includes(\n        p.chat.type\n      )\n    ) {\n      addIssue(\n        \"payload.chat.type\",\n        \"INVALID_CHAT_TYPE\",\n        \"The Telegram chat type is invalid.\"\n      );\n    }\n\n    if (!nullableString(p.chat.title)) {\n      addIssue(\n        \"payload.chat.title\",\n        \"INVALID_CHAT_TITLE\",\n        \"chat.title must be a string or null.\"\n      );\n    }\n\n    if (!nullableString(p.chat.username)) {\n      addIssue(\n        \"payload.chat.username\",\n        \"INVALID_CHAT_USERNAME\",\n        \"chat.username must be a string or null.\"\n      );\n    }\n  }\n\n  // 4. Validate the normalized message.\n  if (!isObject(p.message)) {\n    addIssue(\n      \"payload.message\",\n      \"MESSAGE_MISSING\",\n      \"The normalized message object is missing.\"\n    );\n  } else {\n    if (\n      !isSafeInteger(p.message.id) ||\n      p.message.id <= 0\n    ) {\n      addIssue(\n        \"payload.message.id\",\n        \"INVALID_MESSAGE_ID\",\n        \"message.id must be a positive safe integer.\"\n      );\n    }\n\n    if (\n      !isSafeInteger(p.message.date) ||\n      p.message.date < 0\n    ) {\n      addIssue(\n        \"payload.message.date\",\n        \"INVALID_MESSAGE_DATE\",\n        \"message.date must be a non-negative safe integer.\"\n      );\n    }\n\n    if (\n      typeof p.message.text !== \"string\" ||\n      p.message.text.trim() === \"\"\n    ) {\n      addIssue(\n        \"payload.message.text\",\n        \"EMPTY_MESSAGE\",\n        \"The message must contain non-empty text.\"\n      );\n    }\n\n    if (\n      typeof p.message.textTrimmed !== \"string\" ||\n      p.message.textTrimmed !== p.message.text?.trim()\n    ) {\n      addIssue(\n        \"payload.message.textTrimmed\",\n        \"TEXT_NORMALIZATION_MISMATCH\",\n        \"textTrimmed must equal text.trim().\"\n      );\n    }\n\n    if (![\"text\", \"caption\"].includes(p.message.textSource)) {\n      addIssue(\n        \"payload.message.textSource\",\n        \"INVALID_TEXT_SOURCE\",\n        'textSource must be \"text\" or \"caption\".'\n      );\n    }\n\n    if (p.message.isCommand !== false) {\n      addIssue(\n        \"payload.message.isCommand\",\n        \"NOT_A_NORMAL_MESSAGE\",\n        \"Commands must be handled by the command route.\"\n      );\n    }\n  }\n\n  // 5. Check the original Telegram update against normalized data.\n  if (!isObject(p.originalUpdate)) {\n    addIssue(\n      \"payload.originalUpdate\",\n      \"ORIGINAL_UPDATE_MISSING\",\n      \"The original Telegram update is required.\"\n    );\n  } else {\n    const original = p.originalUpdate;\n\n    if (\n      !isSafeInteger(p.updateId) ||\n      original.update_id !== p.updateId\n    ) {\n      addIssue(\n        \"payload.updateId\",\n        \"UPDATE_ID_MISMATCH\",\n        \"The normalized updateId must match originalUpdate.update_id.\"\n      );\n    }\n\n    const originalMessage =\n      p.updateType === \"edited_message\"\n        ? original.edited_message\n        : original.message;\n\n    if (!isObject(originalMessage)) {\n      addIssue(\n        \"payload.originalUpdate.message\",\n        \"ORIGINAL_MESSAGE_MISSING\",\n        \"The original Telegram message object is missing.\"\n      );\n    } else {\n      if (\n        originalMessage.message_id !== p.message?.id\n      ) {\n        addIssue(\n          \"payload.message.id\",\n          \"MESSAGE_ID_MISMATCH\",\n          \"The normalized message ID differs from the original.\"\n        );\n      }\n\n      if (\n        originalMessage.date !== p.message?.date\n      ) {\n        addIssue(\n          \"payload.message.date\",\n          \"MESSAGE_DATE_MISMATCH\",\n          \"The normalized message date differs from the original.\"\n        );\n      }\n\n      const originalText =\n        typeof originalMessage.text === \"string\"\n          ? originalMessage.text\n          : originalMessage.caption;\n\n      if (\n        typeof originalText !== \"string\" ||\n        originalText !== p.message?.text\n      ) {\n        addIssue(\n          \"payload.message.text\",\n          \"ORIGINAL_TEXT_MISMATCH\",\n          \"The normalized message text must match the original text or caption.\"\n        );\n      }\n\n      if (\n        isObject(originalMessage.from) &&\n        isObject(p.user)\n      ) {\n        if (originalMessage.from.id !== p.user.id) {\n          addIssue(\n            \"payload.user.id\",\n            \"USER_ID_MISMATCH\",\n            \"The normalized user ID differs from originalUpdate.message.from.id.\"\n          );\n        }\n\n        if (\n          (originalMessage.from.first_name ?? null) !==\n          p.user.firstName\n        ) {\n          addIssue(\n            \"payload.user.firstName\",\n            \"FIRST_NAME_MISMATCH\",\n            \"The normalized first name differs from the original Telegram user.\"\n          );\n        }\n      }\n\n      if (\n        isObject(originalMessage.chat) &&\n        isObject(p.chat)\n      ) {\n        if (originalMessage.chat.id !== p.chat.id) {\n          addIssue(\n            \"payload.chat.id\",\n            \"CHAT_ID_MISMATCH\",\n            \"The normalized chat ID differs from the original.\"\n          );\n        }\n\n        if (originalMessage.chat.type !== p.chat.type) {\n          addIssue(\n            \"payload.chat.type\",\n            \"CHAT_TYPE_MISMATCH\",\n            \"The normalized chat type differs from the original.\"\n          );\n        }\n      }\n    }\n  }\n\n  // 6. Validate the recommendation-specific fields.\n  if (p.command !== null && p.command !== undefined) {\n    addIssue(\n      \"payload.command\",\n      \"UNEXPECTED_COMMAND\",\n      \"The command field must be null for this route.\"\n    );\n  }\n\n  if (p.callback !== null && p.callback !== undefined) {\n    addIssue(\n      \"payload.callback\",\n      \"UNEXPECTED_CALLBACK\",\n      \"The callback field must be null for this route.\"\n    );\n  }\n\n  const data = p.intentData;\n\n  if (!isObject(data)) {\n    addIssue(\n      \"payload.intentData\",\n      \"INTENT_DATA_MISSING\",\n      \"The structured recommendation criteria are missing.\"\n    );\n  } else {\n    if (\n      ![null, \"movie\", \"series\", \"either\"].includes(data.mediaType)\n    ) {\n      addIssue(\n        \"payload.intentData.mediaType\",\n        \"INVALID_MEDIA_TYPE\",\n        \"mediaType must be movie, series, either, or null.\"\n      );\n    }\n\n    if (!nullableString(data.title)) {\n      addIssue(\n        \"payload.intentData.title\",\n        \"INVALID_TITLE\",\n        \"title must be a string or null.\"\n      );\n    }\n\n    if (\n      data.action !== null &&\n      data.action !== undefined\n    ) {\n      addIssue(\n        \"payload.intentData.action\",\n        \"UNEXPECTED_ACTION\",\n        \"A recommendation request cannot contain a library action.\"\n      );\n    }\n\n    if (\n      data.question !== null &&\n      data.question !== undefined &&\n      typeof data.question !== \"string\"\n    ) {\n      addIssue(\n        \"payload.intentData.question\",\n        \"INVALID_QUESTION\",\n        \"question must be a string or null.\"\n      );\n    }\n\n    if (!isObject(data.criteria)) {\n      addIssue(\n        \"payload.intentData.criteria\",\n        \"CRITERIA_MISSING\",\n        \"The criteria object is required.\"\n      );\n    } else {\n      const criteria = data.criteria;\n\n      for (const field of [\n        \"genres\",\n        \"languages\",\n        \"moods\",\n        \"excludeTitles\"\n      ]) {\n        if (\n          !Array.isArray(criteria[field]) ||\n          !criteria[field].every(\n            value =>\n              typeof value === \"string\" &&\n              value.trim() !== \"\"\n          )\n        ) {\n          addIssue(\n            `payload.intentData.criteria.${field}`,\n            \"INVALID_CRITERIA_ARRAY\",\n            `${field} must be an array of non-empty strings.`\n          );\n        }\n      }\n\n      if (!nullableString(criteria.industry)) {\n        addIssue(\n          \"payload.intentData.criteria.industry\",\n          \"INVALID_INDUSTRY\",\n          \"industry must be a string or null.\"\n        );\n      }\n\n      for (const field of [\n        \"releaseYearMin\",\n        \"releaseYearMax\"\n      ]) {\n        const year = criteria[field];\n\n        if (\n          year !== null &&\n          (\n            !isSafeInteger(year) ||\n            year < 1880 ||\n            year > 2100\n          )\n        ) {\n          addIssue(\n            `payload.intentData.criteria.${field}`,\n            \"INVALID_RELEASE_YEAR\",\n            `${field} must be null or a valid release year.`\n          );\n        }\n      }\n\n      if (\n        isSafeInteger(criteria.releaseYearMin) &&\n        isSafeInteger(criteria.releaseYearMax) &&\n        criteria.releaseYearMin > criteria.releaseYearMax\n      ) {\n        addIssue(\n          \"payload.intentData.criteria\",\n          \"INVALID_YEAR_RANGE\",\n          \"releaseYearMin cannot exceed releaseYearMax.\"\n        );\n      }\n    }\n  }\n\n  // 7. Validate clarification state.\n  if (!isObject(p.clarification)) {\n    addIssue(\n      \"payload.clarification\",\n      \"CLARIFICATION_STATE_MISSING\",\n      \"The clarification object is required.\"\n    );\n  } else {\n    if (typeof p.clarification.required !== \"boolean\") {\n      addIssue(\n        \"payload.clarification.required\",\n        \"INVALID_CLARIFICATION_FLAG\",\n        \"clarification.required must be a boolean.\"\n      );\n    } else if (p.clarification.required) {\n      addIssue(\n        \"payload.clarification.required\",\n        \"CLARIFICATION_REQUIRED\",\n        \"The request needs clarification before recommendation processing.\"\n      );\n    }\n\n    if (!nullableString(p.clarification.question)) {\n      addIssue(\n        \"payload.clarification.question\",\n        \"INVALID_CLARIFICATION_QUESTION\",\n        \"The clarification question must be a string or null.\"\n      );\n    }\n  }\n\n  // Any validation issue stops the recommendation path.\n  if (issues.length > 0) {\n    return failure();\n  }\n\n  // 8. Prepare recommendation parameters.\n  const dataValid = data;\n  const criteria = dataValid.criteria;\n  const messageText = p.message.textTrimmed;\n\n  let requestedCount;\n\n  if (hasOwn(dataValid, \"requestedCount\") &&\n      dataValid.requestedCount !== null) {\n    requestedCount = dataValid.requestedCount;\n  } else {\n    requestedCount = getCountFromText(messageText);\n  }\n\n  const countSource =\n    requestedCount !== null && requestedCount !== undefined\n      ? (\n          hasOwn(dataValid, \"requestedCount\") &&\n          dataValid.requestedCount !== null\n            ? \"intent_parser\"\n            : \"message_text\"\n        )\n      : \"default\";\n\n  if (requestedCount === null || requestedCount === undefined) {\n    requestedCount = DEFAULT_RESULT_COUNT;\n  }\n\n  if (\n    !isSafeInteger(requestedCount) ||\n    requestedCount < 1 ||\n    requestedCount > MAX_RESULT_COUNT\n  ) {\n    addIssue(\n      \"payload.intentData.requestedCount\",\n      \"INVALID_RESULT_COUNT\",\n      `The requested count must be an integer between 1 and ${MAX_RESULT_COUNT}.`\n    );\n\n    return failure();\n  }\n\n  const regionValue =\n    dataValid.region ??\n    criteria.region ??\n    DEFAULT_REGION;\n\n  if (\n    typeof regionValue !== \"string\" ||\n    !/^[A-Za-z]{2}$/.test(regionValue)\n  ) {\n    addIssue(\n      \"payload.intentData.region\",\n      \"INVALID_REGION\",\n      \"The region must be a two-letter country code such as IN or US.\"\n    );\n\n    return failure();\n  }\n\n  const normalizedMediaType =\n    dataValid.mediaType ?? \"either\";\n\n  // 9. Return prepared request while preserving original payload.\n  return {\n    attempt: true,\n    payload: {\n      ...p,\n\n      recommendationRequest: {\n        requestId: `tg-${p.updateId}`,\n        updateId: p.updateId,\n        userId: p.user.id,\n        chatId: p.chat.id,\n        messageId: p.message.id,\n\n        queryText: messageText,\n        requestedCount,\n        requestedCountSource: countSource,\n\n        region: regionValue.toUpperCase(),\n        mediaType: normalizedMediaType,\n\n        criteria: {\n          genres: [...criteria.genres],\n          languages: [...criteria.languages],\n          industry: criteria.industry,\n          releaseYearMin: criteria.releaseYearMin,\n          releaseYearMax: criteria.releaseYearMax,\n          moods: [...criteria.moods],\n          excludeTitles: [...criteria.excludeTitles]\n        },\n\n        receivedAtUtc: p.receivedAtUtc\n      }\n    },\n    error: null\n  };\n\n  function failure() {\n    return {\n      attempt: false,\n      payload: null,\n      error: {\n        code: \"RECOMMENDATION_REQUEST_PREPARATION_FAILED\",\n        message: \"The recommendation request could not be prepared.\",\n        inputIndex,\n        issueCount: issues.length,\n        issues,\n        rawInput: root ?? null\n      }\n    };\n  }\n}\n\nreturn items.map((item, index) => ({\n  json: processItem(item.json, index)\n}));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        528,
+        352
+      ],
+      "id": "bf9ab87b-872e-4ab5-aa6d-f25993e7c48b",
+      "name": "request validation"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "df80f484-61d5-4936-9daa-f69f7025baba",
+              "leftValue": "={{ $json.attempt }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        784,
+        352
+      ],
+      "id": "f5cc5cc6-a4bf-4c08-9965-27a4c23b5691",
+      "name": "if request passed?"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "deCXfRRg0oDj5q7d",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/deCXfRRg0oDj5q7d",
+          "cachedResultName": "TG-REC-01 — Candidate Discovery & Routing"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "payload": "={{ $json.payload }}",
+            "attempt": "={{ $json.attempt }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "attempt",
+              "displayName": "attempt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "payload",
+              "displayName": "payload",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1136,
+        160
+      ],
+      "id": "baf2436f-0245-4557-8fb3-7397f56823ef",
+      "name": "Candidate Discovery & Routing"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map(item => {\n  const result = item.json;\n\n  return {\n    json: {\n      attempt: false,\n      payload: null,\n      error: {\n        ...(result.error ?? {}),\n        workflow: \"TG-INT-01\",\n        stage: \"request_validation\"\n      }\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1456,
+        160
+      ],
+      "id": "5fddc47c-34d6-439f-b2b2-dd81d37f0ece",
+      "name": "candidate message clearup"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map(item => {\n  const result = item.json;\n\n  return {\n    json: {\n      attempt: false,\n      payload: null,\n      error: {\n        ...(result.error ?? {}),\n        workflow: \"TG-INT-01\",\n        stage: \"request_validation\"\n      }\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        512
+      ],
+      "id": "c5c70bd3-2cda-410a-bbc6-3143f97bc2b6",
+      "name": "error branch"
+    }
+  ],
+  "pinData": {
+    "recommendation request trigger": [
+      {
+        "json": {
+          "attempt": true,
+          "payload": {
+            "schemaVersion": "1.0",
+            "receivedAtUtc": "2026-11-01T08:38:14.237Z",
+            "updateId": 48198947,
+            "updateType": "message",
+            "routeKey": "message",
+            "originalUpdate": {
+              "update_id": 48198947,
+              "message": {
+                "message_id": 9,
+                "from": {
+                  "id": 6616044941,
+                  "is_bot": false,
+                  "first_name": "Ajey",
+                  "language_code": "en"
+                },
+                "chat": {
+                  "id": 6616044941,
+                  "first_name": "Ajey",
+                  "type": "private"
+                },
+                "date": 1793522293,
+                "text": "give me one of the best korean zombie movie"
+              }
+            },
+            "user": {
+              "id": 6616044941,
+              "firstName": "Ajey",
+              "username": null,
+              "languageCode": "en",
+              "isBot": false
+            },
+            "chat": {
+              "id": 6616044941,
+              "type": "private",
+              "title": null,
+              "username": null
+            },
+            "message": {
+              "id": 9,
+              "date": 1793522293,
+              "text": "give me one of the best korean zombie movie",
+              "textTrimmed": "give me one of the best korean zombie movie",
+              "textSource": "text",
+              "isCommand": false
+            },
+            "command": null,
+            "callback": null,
+            "intent": "recommendation_request",
+            "intentConfidence": 0.97,
+            "dispatchKey": "recommendation_request",
+            "intentData": {
+              "requestMode": "criteria_discovery",
+              "mediaType": "movie",
+              "title": null,
+              "referenceTitle": null,
+              "requestedCount": 1,
+              "sortPreference": "best_rated",
+              "criteria": {
+                "genres": [],
+                "keywords": [
+                  "zombie"
+                ],
+                "languages": [
+                  "Korean"
+                ],
+                "originalLanguages": [
+                  "ko"
+                ],
+                "originCountries": [
+                  "KR"
+                ],
+                "inferredCriteria": [
+                  "languages",
+                  "originalLanguages",
+                  "originCountries"
+                ],
+                "industry": null,
+                "releaseYearMin": null,
+                "releaseYearMax": null,
+                "moods": [],
+                "excludeTitles": []
+              },
+              "action": null,
+              "question": null
+            },
+            "clarification": {
+              "required": false,
+              "question": null
+            }
+          }
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "recommendation request trigger": {
+      "main": [
+        [
+          {
+            "node": "request validation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "request validation": {
+      "main": [
+        [
+          {
+            "node": "if request passed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "if request passed?": {
+      "main": [
+        [
+          {
+            "node": "Candidate Discovery & Routing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "error branch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Candidate Discovery & Routing": {
+      "main": [
+        [
+          {
+            "node": "candidate message clearup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "candidate message clearup": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "6c7cea9f-7dbf-41b8-bdba-1cfca761f620",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9fdd5bd86924e42c02dce69e7f2a5c65e766f06cb616b0f5065aac47303195b4"
+  },
+  "nodeGroups": [],
+  "id": "6ubaVweM9GL4DvwP",
+  "tags": []
+}

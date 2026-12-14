@@ -1,0 +1,1290 @@
+{
+  "name": "TG-REC-03 — Fetch Candidate Details",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        640,
+        224
+      ],
+      "id": "70890c2f-90f7-4904-b8c4-81555d8ecd00",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"movies\": [\n    {\n      \"adult\": false,\n      \"backdrop_path\": \"/iGViga8sDCET1S6GfwOlAbuhSGQ.jpg\",\n      \"belongs_to_collection\": null,\n      \"budget\": 12000000,\n      \"genres\": [\n        {\n          \"id\": 27,\n          \"name\": \"Horror\"\n        },\n        {\n          \"id\": 28,\n          \"name\": \"Action\"\n        },\n        {\n          \"id\": 878,\n          \"name\": \"Science Fiction\"\n        }\n      ],\n      \"homepage\": \"https://wellgousa.com/films/colony\",\n      \"id\": 1375646,\n      \"imdb_id\": \"tt34385135\",\n      \"origin_country\": [\n        \"KR\"\n      ],\n      \"original_language\": \"ko\",\n      \"original_title\": \"군체\",\n      \"overview\": \"Professor Se-jeong is thrust into a bloody nightmare when a rapidly mutating virus is released during a biotech conference causing authorities to seal the facility. Trapped inside with no escape, Se-jeong along with a small group of survivors must fight to stay alive while the infected undergo horrific transformations.\",\n      \"popularity\": 38.2329,\n      \"poster_path\": \"/enz3WLx5QU1FUyhXZld04QWIc6N.jpg\",\n      \"production_companies\": [\n        {\n          \"id\": 218768,\n          \"logo_path\": \"/elTqEtADDWEXpvwvpK6n0d3GiXo.png\",\n          \"name\": \"Wow Point\",\n          \"origin_country\": \"KR\"\n        },\n        {\n          \"id\": 246330,\n          \"logo_path\": \"/qpCXngTuN5OQmYV4JaWLmJA6sfA.png\",\n          \"name\": \"Smilegate Entertainment\",\n          \"origin_country\": \"KR\"\n        },\n        {\n          \"id\": 243139,\n          \"logo_path\": null,\n          \"name\": \"Midnight Studio\",\n          \"origin_country\": \"KR\"\n        }\n      ],\n      \"production_countries\": [\n        {\n          \"iso_3166_1\": \"KR\",\n          \"name\": \"South Korea\"\n        }\n      ],\n      \"release_date\": \"2026-05-21\",\n      \"revenue\": 53128238,\n      \"runtime\": 123,\n      \"softcore\": false,\n      \"spoken_languages\": [\n        {\n          \"english_name\": \"Korean\",\n          \"iso_639_1\": \"ko\",\n          \"name\": \"한국어/조선말\"\n        }\n      ],\n      \"status\": \"Released\",\n      \"tagline\": \"Survive the hive.\",\n      \"title\": \"Colony\",\n      \"video\": false,\n      \"vote_average\": 8.201,\n      \"vote_count\": 1542\n    },\n    {\n      \"adult\": false,\n      \"backdrop_path\": \"/brnfCYyz8EMbBrHgmh8sCwBi5i1.jpg\",\n      \"belongs_to_collection\": {\n        \"id\": 619537,\n        \"name\": \"Train to Busan Collection\",\n        \"poster_path\": \"/zzINsKDOWa8XXL7cPvSBID9FUL7.jpg\",\n        \"backdrop_path\": \"/qFKb25O9ROiGYt3GwtuXG5Lb2J.jpg\"\n      },\n      \"budget\": 8500000,\n      \"genres\": [\n        {\n          \"id\": 28,\n          \"name\": \"Action\"\n        },\n        {\n          \"id\": 27,\n          \"name\": \"Horror\"\n        },\n        {\n          \"id\": 53,\n          \"name\": \"Thriller\"\n        },\n        {\n          \"id\": 12,\n          \"name\": \"Adventure\"\n        }\n      ],\n      \"homepage\": \"https://www.wellgousa.com/films/train-to-busan\",\n      \"id\": 396535,\n      \"imdb_id\": \"tt5700672\",\n      \"origin_country\": [\n        \"KR\"\n      ],\n      \"original_language\": \"ko\",\n      \"original_title\": \"부산행\",\n      \"overview\": \"When a zombie virus pushes Korea into a state of emergency, those trapped on an express train to Busan must fight for their own survival.\",\n      \"popularity\": 16.3003,\n      \"poster_path\": \"/vNVFt6dtcqnI7hqa6LFBUibuFiw.jpg\",\n      \"production_companies\": [\n        {\n          \"id\": 20064,\n          \"logo_path\": \"/2In7Heq6DuXDjOwPmJqHWkpohaL.png\",\n          \"name\": \"Next Entertainment World\",\n          \"origin_country\": \"KR\"\n        },\n        {\n          \"id\": 103875,\n          \"logo_path\": \"/b4VEWBV2hgvrXts7VlAcnkZTLwM.png\",\n          \"name\": \"RedPeter Films\",\n          \"origin_country\": \"KR\"\n        },\n        {\n          \"id\": 73918,\n          \"logo_path\": \"/lnHDA1Fnpdjbg6fUF4gpneeAdf1.png\",\n          \"name\": \"Contents Panda\",\n          \"origin_country\": \"KR\"\n        },\n        {\n          \"id\": 88607,\n          \"logo_path\": null,\n          \"name\": \"Union Investment Partners\",\n          \"origin_country\": \"KR\"\n        },\n        {\n          \"id\": 710,\n          \"logo_path\": null,\n          \"name\": \"KTB Network\",\n          \"origin_country\": \"KR\"\n        }\n      ],\n      \"production_countries\": [\n        {\n          \"iso_3166_1\": \"KR\",\n          \"name\": \"South Korea\"\n        }\n      ],\n      \"release_date\": \"2016-07-20\",\n      \"revenue\": 87547518,\n      \"runtime\": 118,\n      \"softcore\": false,\n      \"spoken_languages\": [\n        {\n          \"english_name\": \"Korean\",\n          \"iso_639_1\": \"ko\",\n          \"name\": \"한국어/조선말\"\n        }\n      ],\n      \"status\": \"Released\",\n      \"tagline\": \"Get on board to stay alive.\",\n      \"title\": \"Train to Busan\",\n      \"video\": false,\n      \"vote_average\": 7.75,\n      \"vote_count\": 8916\n    },\n    {\n      \"adult\": false,\n      \"backdrop_path\": \"/9qxBNfI1QFbiZS62fsgaUd563t2.jpg\",\n      \"belongs_to_collection\": null,\n      \"budget\": 10951000,\n      \"genres\": [\n        {\n          \"id\": 27,\n          \"name\": \"Horror\"\n        },\n        {\n          \"id\": 9648,\n          \"name\": \"Mystery\"\n        }\n      ],\n      \"homepage\": \"\",\n      \"id\": 293670,\n      \"imdb_id\": \"tt5215952\",\n      \"origin_country\": [\n        \"KR\"\n      ],\n      \"original_language\": \"ko\",\n      \"original_title\": \"곡성\",\n      \"overview\": \"A stranger arrives in a little village and soon after a mysterious sickness starts spreading. A policeman is drawn into the incident and is forced to solve the mystery in order to save his daughter.\",\n      \"popularity\": 8.0407,\n      \"poster_path\": \"/lWE9ih9qgjx8HatYboP7fG0nri.jpg\",\n      \"production_companies\": [\n        {\n          \"id\": 7485,\n          \"logo_path\": \"/vpOrqLxZ6JkrCFdi3ZUWhHKmDEM.png\",\n          \"name\": \"Fox International Productions\",\n          \"origin_country\": \"US\"\n        },\n        {\n          \"id\": 107897,\n          \"logo_path\": \"/etLApUoJoD853bluxamsZOLlWII.png\",\n          \"name\": \"Ivanhoe Pictures\",\n          \"origin_country\": \"US\"\n        },\n        {\n          \"id\": 127877,\n          \"logo_path\": null,\n          \"name\": \"Side Mirror\",\n          \"origin_country\": \"KR\"\n        },\n        {\n          \"id\": 112148,\n          \"logo_path\": null,\n          \"name\": \"20th Century Fox Korea\",\n          \"origin_country\": \"KR\"\n        }\n      ],\n      \"production_countries\": [\n        {\n          \"iso_3166_1\": \"KR\",\n          \"name\": \"South Korea\"\n        },\n        {\n          \"iso_3166_1\": \"US\",\n          \"name\": \"United States of America\"\n        }\n      ],\n      \"release_date\": \"2016-05-12\",\n      \"revenue\": 49851770,\n      \"runtime\": 156,\n      \"softcore\": false,\n      \"spoken_languages\": [\n        {\n          \"english_name\": \"Korean\",\n          \"iso_639_1\": \"ko\",\n          \"name\": \"한국어/조선말\"\n        },\n        {\n          \"english_name\": \"Japanese\",\n          \"iso_639_1\": \"ja\",\n          \"name\": \"日本語\"\n        }\n      ],\n      \"status\": \"Released\",\n      \"tagline\": \"Never be tempted.\",\n      \"title\": \"The Wailing\",\n      \"video\": false,\n      \"vote_average\": 7.4,\n      \"vote_count\": 2236\n    },\n    {\n      \"adult\": false,\n      \"backdrop_path\": \"/k2SY15W9QXH9qL8f4a4BbytV1BE.jpg\",\n      \"belongs_to_collection\": null,\n      \"budget\": 6300000,\n      \"genres\": [\n        {\n          \"id\": 28,\n          \"name\": \"Action\"\n        },\n        {\n          \"id\": 27,\n          \"name\": \"Horror\"\n        },\n        {\n          \"id\": 878,\n          \"name\": \"Science Fiction\"\n        }\n      ],\n      \"homepage\": \"\",\n      \"id\": 614696,\n      \"imdb_id\": \"tt10620868\",\n      \"origin_country\": [\n        \"KR\"\n      ],\n      \"original_language\": \"ko\",\n      \"original_title\": \"#살아있다\",\n      \"overview\": \"As a grisly virus rampages a city, a lone man stays locked inside his apartment, digitally cut off from seeking help and desperate to find a way out.\",\n      \"popularity\": 4.7293,\n      \"poster_path\": \"/lZPvLUMYEPLTE2df1VW5FHTYC8N.jpg\",\n      \"production_companies\": [\n        {\n          \"id\": 7819,\n          \"logo_path\": \"/ghFZAt4edln0M7BzDExyYMzUGX1.png\",\n          \"name\": \"Lotte Entertainment\",\n          \"origin_country\": \"KR\"\n        },\n        {\n          \"id\": 85150,\n          \"logo_path\": \"/dXGvoNR0ni359HmKefOAIMY7WcE.png\",\n          \"name\": \"Zip Cinema\",\n          \"origin_country\": \"KR\"\n        },\n        {\n          \"id\": 120633,\n          \"logo_path\": null,\n          \"name\": \"Perspective Pictures\",\n          \"origin_country\": \"KR\"\n        }\n      ],\n      \"production_countries\": [\n        {\n          \"iso_3166_1\": \"KR\",\n          \"name\": \"South Korea\"\n        }\n      ],\n      \"release_date\": \"2020-06-24\",\n      \"revenue\": 13416285,\n      \"runtime\": 98,\n      \"softcore\": false,\n      \"spoken_languages\": [\n        {\n          \"english_name\": \"Korean\",\n          \"iso_639_1\": \"ko\",\n          \"name\": \"한국어/조선말\"\n        }\n      ],\n      \"status\": \"Released\",\n      \"tagline\": \"You must survive.\",\n      \"title\": \"#Alive\",\n      \"video\": false,\n      \"vote_average\": 7.191,\n      \"vote_count\": 2145\n    },\n    {\n      \"adult\": false,\n      \"backdrop_path\": \"/pfcj8IYB5bK8RTWiHwOCGfIzVw6.jpg\",\n      \"belongs_to_collection\": null,\n      \"budget\": 0,\n      \"genres\": [\n        {\n          \"id\": 18,\n          \"name\": \"Drama\"\n        },\n        {\n          \"id\": 14,\n          \"name\": \"Fantasy\"\n        },\n        {\n          \"id\": 53,\n          \"name\": \"Thriller\"\n        }\n      ],\n      \"homepage\": \"https://www.netflix.com/us/title/81312457\",\n      \"id\": 845222,\n      \"imdb_id\": \"tt13412252\",\n      \"origin_country\": [\n        \"KR\"\n      ],\n      \"original_language\": \"ko\",\n      \"original_title\": \"킹덤: 아신전\",\n      \"overview\": \"Tragedy, betrayal and a mysterious discovery fuel a woman's vengeance for the loss of her tribe and family.\",\n      \"popularity\": 2.8261,\n      \"poster_path\": \"/piGZDwFW4urLYDWGiYJMrt6hdCS.jpg\",\n      \"production_companies\": [\n        {\n          \"id\": 86418,\n          \"logo_path\": \"/vzzqRwqTin3iAAMw2JlrmVPNnPa.png\",\n          \"name\": \"Studio Dragon\",\n          \"origin_country\": \"KR\"\n        },\n        {\n          \"id\": 140692,\n          \"logo_path\": \"/blHOMOg29qc8GmSaiOWYNsxe0vC.png\",\n          \"name\": \"Baram Pictures\",\n          \"origin_country\": \"KR\"\n        },\n        {\n          \"id\": 84678,\n          \"logo_path\": \"/8pjrX8L669kQUdCqCCpv3uWOSBC.png\",\n          \"name\": \"BA Entertainment\",\n          \"origin_country\": \"KR\"\n        }\n      ],\n      \"production_countries\": [\n        {\n          \"iso_3166_1\": \"KR\",\n          \"name\": \"South Korea\"\n        }\n      ],\n      \"release_date\": \"2021-07-23\",\n      \"revenue\": 0,\n      \"runtime\": 92,\n      \"softcore\": false,\n      \"spoken_languages\": [\n        {\n          \"english_name\": \"Korean\",\n          \"iso_639_1\": \"ko\",\n          \"name\": \"한국어/조선말\"\n        }\n      ],\n      \"status\": \"Released\",\n      \"tagline\": \"And so it begins.\",\n      \"title\": \"Kingdom: Ashin of the North\",\n      \"video\": false,\n      \"vote_average\": 7.102,\n      \"vote_count\": 661\n    },\n    {\n      \"adult\": false,\n      \"backdrop_path\": \"/x4Am9WtOSxEsfeBqU216n7ZA7G.jpg\",\n      \"belongs_to_collection\": null,\n      \"budget\": 0,\n      \"genres\": [\n        {\n          \"id\": 16,\n          \"name\": \"Animation\"\n        },\n        {\n          \"id\": 27,\n          \"name\": \"Horror\"\n        },\n        {\n          \"id\": 878,\n          \"name\": \"Science Fiction\"\n        },\n        {\n          \"id\": 28,\n          \"name\": \"Action\"\n        },\n        {\n          \"id\": 53,\n          \"name\": \"Thriller\"\n        }\n      ],\n      \"homepage\": \"https://sales.filmrise.com/product/805468\",\n      \"id\": 389868,\n      \"imdb_id\": \"tt3845670\",\n      \"origin_country\": [\n        \"KR\"\n      ],\n      \"original_language\": \"ko\",\n      \"original_title\": \"서울역\",\n      \"overview\": \"When a zombie virus erupts from Seoul Station, a young woman fights to survive on the streets while her boyfriend and father track her down.\",\n      \"popularity\": 1.5283,\n      \"poster_path\": \"/4O9pQggt8V7a9g6brsyZx2zEHRj.jpg\",\n      \"production_companies\": [\n        {\n          \"id\": 32462,\n          \"logo_path\": null,\n          \"name\": \"Studio Dadashow\",\n          \"origin_country\": \"KR\"\n        },\n        {\n          \"id\": 20064,\n          \"logo_path\": \"/2In7Heq6DuXDjOwPmJqHWkpohaL.png\",\n          \"name\": \"Next Entertainment World\",\n          \"origin_country\": \"KR\"\n        },\n        {\n          \"id\": 21415,\n          \"logo_path\": \"/rvsPyLlq4tK4FGizHFHfxn1svJf.png\",\n          \"name\": \"Myung Films\",\n          \"origin_country\": \"KR\"\n        },\n        {\n          \"id\": 11590,\n          \"logo_path\": \"/7OOrgnVw0RAX3tq8ikWUmNud8qT.png\",\n          \"name\": \"Finecut\",\n          \"origin_country\": \"KR\"\n        }\n      ],\n      \"production_countries\": [\n        {\n          \"iso_3166_1\": \"KR\",\n          \"name\": \"South Korea\"\n        }\n      ],\n      \"release_date\": \"2016-08-17\",\n      \"revenue\": 2021735,\n      \"runtime\": 92,\n      \"softcore\": false,\n      \"spoken_languages\": [\n        {\n          \"english_name\": \"Korean\",\n          \"iso_639_1\": \"ko\",\n          \"name\": \"한국어/조선말\"\n        }\n      ],\n      \"status\": \"Released\",\n      \"tagline\": \"It all started here.\",\n      \"title\": \"Seoul Station\",\n      \"video\": false,\n      \"vote_average\": 6.5,\n      \"vote_count\": 519\n    },\n    {\n      \"adult\": false,\n      \"backdrop_path\": \"/gEjNlhZhyHeto6Fy5wWy5Uk3A9D.jpg\",\n      \"belongs_to_collection\": {\n        \"id\": 619537,\n        \"name\": \"Train to Busan Collection\",\n        \"poster_path\": \"/zzINsKDOWa8XXL7cPvSBID9FUL7.jpg\",\n        \"backdrop_path\": \"/qFKb25O9ROiGYt3GwtuXG5Lb2J.jpg\"\n      },\n      \"budget\": 17000000,\n      \"genres\": [\n        {\n          \"id\": 27,\n          \"name\": \"Horror\"\n        },\n        {\n          \"id\": 28,\n          \"name\": \"Action\"\n        },\n        {\n          \"id\": 53,\n          \"name\": \"Thriller\"\n        },\n        {\n          \"id\": 12,\n          \"name\": \"Adventure\"\n        }\n      ],\n      \"homepage\": \"https://www.wellgousa.com/films/train-to-busan-presents-peninsula\",\n      \"id\": 581392,\n      \"imdb_id\": \"tt8850222\",\n      \"origin_country\": [\n        \"KR\"\n      ],\n      \"original_language\": \"ko\",\n      \"original_title\": \"반도\",\n      \"overview\": \"A soldier and his team battle hordes of post-apocalyptic zombies in the wastelands of the Korean Peninsula.\",\n      \"popularity\": 10.4373,\n      \"poster_path\": \"/eeqvAzCccAZOhU3RfbvHB3s44S6.jpg\",\n      \"production_companies\": [\n        {\n          \"id\": 20064,\n          \"logo_path\": \"/2In7Heq6DuXDjOwPmJqHWkpohaL.png\",\n          \"name\": \"Next Entertainment World\",\n          \"origin_country\": \"KR\"\n        },\n        {\n          \"id\": 103875,\n          \"logo_path\": \"/b4VEWBV2hgvrXts7VlAcnkZTLwM.png\",\n          \"name\": \"RedPeter Films\",\n          \"origin_country\": \"KR\"\n        },\n        {\n          \"id\": 73918,\n          \"logo_path\": \"/lnHDA1Fnpdjbg6fUF4gpneeAdf1.png\",\n          \"name\": \"Contents Panda\",\n          \"origin_country\": \"KR\"\n        },\n        {\n          \"id\": 88607,\n          \"logo_path\": null,\n          \"name\": \"Union Investment Partners\",\n          \"origin_country\": \"KR\"\n        },\n        {\n          \"id\": 81594,\n          \"logo_path\": null,\n          \"name\": \"Michigan Venture Capital\",\n          \"origin_country\": \"KR\"\n        }\n      ],\n      \"production_countries\": [\n        {\n          \"iso_3166_1\": \"KR\",\n          \"name\": \"South Korea\"\n        }\n      ],\n      \"release_date\": \"2020-07-15\",\n      \"revenue\": 42698327,\n      \"runtime\": 116,\n      \"softcore\": false,\n      \"spoken_languages\": [\n        {\n          \"english_name\": \"English\",\n          \"iso_639_1\": \"en\",\n          \"name\": \"English\"\n        },\n        {\n          \"english_name\": \"Korean\",\n          \"iso_639_1\": \"ko\",\n          \"name\": \"한국어/조선말\"\n        }\n      ],\n      \"status\": \"Released\",\n      \"tagline\": \"Escape the apocalypse.\",\n      \"title\": \"Peninsula\",\n      \"video\": false,\n      \"vote_average\": 6.673,\n      \"vote_count\": 2710\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        256,
+        0
+      ],
+      "id": "f1a88ef8-bd38-4cfb-82e7-283cb0ac9f31",
+      "name": "Edit Fields",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst items = $input.all();\nconst candidateRecords = [];\n\nfor (const item of items) {\n  const input = item.json;\n\n  if (input.attempt !== true || !input.payload) {\n    return [{\n      json: {\n        attempt: false,\n        payload: null,\n        error: {\n          code: \"INVALID_INPUT\",\n          message: \"Invalid candidate input received.\"\n        }\n      }\n    }];\n  }\n\n  const payload = input.payload;\n  const pool = payload.candidatePool;\n\n  // Support an unsplit candidate pool.\n  if (Array.isArray(pool?.candidates)) {\n    const candidates = pool.candidates;\n\n    if (candidates.length === 0) continue;\n\n    candidates.forEach((candidate, index) => {\n      candidateRecords.push({\n        payload,\n        candidate,\n        candidateOrder: index + 1,\n        totalCandidates: candidates.length,\n        sessionId: payload.recommendationRequest?.requestId\n      });\n    });\n  }\n\n  // Also support an already split candidate item.\n  else if (payload.candidate) {\n    candidateRecords.push({\n      payload,\n      candidate: payload.candidate,\n      candidateOrder: payload.candidateOrder,\n      totalCandidates: payload.totalCandidates,\n      sessionId: payload.sessionId\n    });\n  }\n}\n\nif (candidateRecords.length === 0) {\n  return [{\n    json: {\n      attempt: false,\n      payload: null,\n      error: {\n        code: \"NO_CANDIDATES\",\n        message: \"No candidates were found in the incoming data.\"\n      }\n    }\n  }];\n}\n\n// Prepare one output item per candidate.\nconst output = [];\n\nfor (let index = 0; index < candidateRecords.length; index++) {\n  const record = candidateRecords[index];\n  const candidate = record.candidate;\n\n  const tmdbId = Number(candidate?.tmdbId);\n  const mediaType = String(candidate?.mediaType || \"\").toLowerCase();\n\n  if (!Number.isInteger(tmdbId) || tmdbId <= 0) {\n    return [{\n      json: {\n        attempt: false,\n        payload: null,\n        error: {\n          code: \"INVALID_TMDB_ID\",\n          message: `Invalid TMDB ID at candidate ${index + 1}.`\n        }\n      }\n    }];\n  }\n\n  let endpoint;\n\n  if (mediaType === \"movie\") {\n    endpoint = \"movie\";\n  } else if (mediaType === \"tv\" || mediaType === \"series\") {\n    endpoint = \"tv\";\n  } else {\n    return [{\n      json: {\n        attempt: false,\n        payload: null,\n        error: {\n          code: \"UNSUPPORTED_MEDIA_TYPE\",\n          message: `Unsupported media type: ${mediaType}`\n        }\n      }\n    }];\n  }\n\n  output.push({\n    json: {\n      attempt: true,\n      payload: {\n        recommendationRequest:\n          record.payload.recommendationRequest,\n\n        discoveryPlan:\n          record.payload.discoveryPlan,\n\n        sessionId: record.sessionId || null,\n\n        candidateOrder:\n          record.candidateOrder || index + 1,\n\n        totalCandidates:\n          record.totalCandidates || candidateRecords.length,\n\n        candidate,\n\n        tmdbDetailsRequest: {\n          endpoint,\n          tmdbId,\n          appendToResponse: \"videos\",\n          language: \"en-US\"\n        }\n      },\n      error: null\n    }\n  });\n}\n\nreturn output;\n\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        224
+      ],
+      "id": "28291e25-f490-416d-badb-259245fb0b6c",
+      "name": "Split & Validate Candidate Input"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        432,
+        224
+      ],
+      "id": "a1770139-592c-47cf-b965-82f4ea45a6b4",
+      "name": "Wait 2 second",
+      "webhookId": "8f8384a1-e180-47c1-ba09-65e90d45796d"
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://tmdb-proxy.ajeyamreesh1919.workers.dev/3/' + $json.payload.tmdbDetailsRequest.endpoint + '/' + $json.payload.tmdbDetailsRequest.tmdbId }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "language",
+              "value": "en-US"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 15000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        928,
+        240
+      ],
+      "id": "7638358a-a10e-45e3-b0f4-7680fa7189e0",
+      "name": "Fetch TMDB Details",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "maxTries": 5,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "exh51pKCEA5rwo6m",
+          "name": "TMDB API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1184,
+        240
+      ],
+      "id": "fede888b-4bc0-403e-98cd-89c13f7d3fd7",
+      "name": "Wait 10 second",
+      "webhookId": "70a0307b-8321-438e-98a3-9645074c805b"
+    },
+    {
+      "parameters": {
+        "url": "={{\n  'https://tmdb-proxy.ajeyamreesh1919.workers.dev/3/' +\n  $('Loop Over Items').item.json.payload.tmdbDetailsRequest.endpoint +\n  '/' +\n  $('Loop Over Items').item.json.payload.tmdbDetailsRequest.tmdbId +\n  '/videos'\n}}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "language",
+              "value": "en-US"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 15000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1408,
+        240
+      ],
+      "id": "561a8c19-f4fb-4153-8d59-2000544de01c",
+      "name": "Fetch TMDB Videos",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "maxTries": 5,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "exh51pKCEA5rwo6m",
+          "name": "TMDB API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst original = $(\n  \"Split & Validate Candidate Input\"\n).item.json;\n\nconst detailsResponse = $(\n  \"Fetch TMDB Details\"\n).item.json;\n\nconst videosResponse = $json;\n\nconst originalPayload = original.payload;\nconst candidate = originalPayload?.candidate;\n\nif (!candidate?.tmdbId) {\n  throw new Error(\"Original candidate information is missing.\");\n}\n\n// Handle raw responses or wrapped response bodies.\nfunction unwrapResponse(response) {\n  if (response?.body && typeof response.body === \"object\") {\n    return response.body;\n  }\n\n  if (response?.data && typeof response.data === \"object\") {\n    return response.data;\n  }\n\n  return response;\n}\n\nconst details = unwrapResponse(detailsResponse);\nconst videos = unwrapResponse(videosResponse);\n\nconst expectedId = String(candidate.tmdbId);\n\nif (String(details?.id) !== expectedId) {\n  throw new Error(\n    `Details ID mismatch for ${candidate.title}.`\n  );\n}\n\nif (String(videos?.id) !== expectedId) {\n  throw new Error(\n    `Videos ID mismatch for ${candidate.title}.`\n  );\n}\n\nif (!Array.isArray(videos.results)) {\n  throw new Error(\n    `Video results are missing for ${candidate.title}.`\n  );\n}\n\nreturn {\n  json: {\n    attempt: true,\n    payload: {\n      recommendationRequest:\n        originalPayload.recommendationRequest,\n\n      discoveryPlan:\n        originalPayload.discoveryPlan,\n\n      sessionId: originalPayload.sessionId,\n      candidateOrder: originalPayload.candidateOrder,\n      totalCandidates: originalPayload.totalCandidates,\n\n      candidate,\n\n      tmdbDetails: details,\n      tmdbVideos: videos\n    },\n    error: null\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        240
+      ],
+      "id": "d746d0b5-784c-43dd-aa0e-9e490fbbb1d9",
+      "name": "Attach Candidate & TMDB Responses"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1920,
+        240
+      ],
+      "id": "0c4fc1ab-3667-4817-bb6a-5db79dea0a19",
+      "name": "Wait 10 seconds",
+      "webhookId": "70a0307b-8321-438e-98a3-9645074c805b"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nif (items.length === 0) {\n  throw new Error(\"No completed candidate records received.\");\n}\n\nreturn items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        848,
+        0
+      ],
+      "id": "dfb2cd9b-63c4-4072-b36b-07d8824f375c",
+      "name": "Collect Completed Candidate Records"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst items = $input.all();\n\nfunction failure(code, message) {\n  return [{\n    json: {\n      attempt: false,\n      payload: null,\n      error: { code, message }\n    }\n  }];\n}\n\nfunction escapeHtml(value) {\n  return String(value ?? \"\")\n    .replace(/&/g, \"&amp;\")\n    .replace(/</g, \"&lt;\")\n    .replace(/>/g, \"&gt;\")\n    .replace(/\"/g, \"&quot;\");\n}\n\nfunction formatNumber(value) {\n  return Number(value || 0).toLocaleString(\"en-US\");\n}\n\nfunction selectTrailer(videos) {\n  const candidates = (videos || []).filter(video =>\n    video.site === \"YouTube\" &&\n    video.key &&\n    [\"Trailer\", \"Teaser\"].includes(video.type)\n  );\n\n  candidates.sort((a, b) => {\n    // Prefer an actual trailer over a teaser.\n    const typeScore = video =>\n      video.type === \"Trailer\" ? 2 : 1;\n\n    const typeDifference =\n      typeScore(b) - typeScore(a);\n\n    if (typeDifference !== 0) return typeDifference;\n\n    // Prefer official videos.\n    const officialDifference =\n      Number(b.official === true) -\n      Number(a.official === true);\n\n    if (officialDifference !== 0) return officialDifference;\n\n    // Prefer English videos.\n    const languageScore = language =>\n      language === \"en-US\" ? 2 :\n      language === \"en\" ? 1 : 0;\n\n    const languageDifference =\n      languageScore(b.iso_639_1) -\n      languageScore(a.iso_639_1);\n\n    if (languageDifference !== 0) return languageDifference;\n\n    // Prefer the newest publication.\n    return (\n      (Date.parse(b.published_at || \"\") || 0) -\n      (Date.parse(a.published_at || \"\") || 0)\n    );\n  });\n\n  const selected = candidates[0];\n\n  if (!selected) return null;\n\n  return {\n    name: selected.name || null,\n    type: selected.type,\n    official: selected.official === true,\n    key: selected.key,\n    url: `https://www.youtube.com/watch?v=${selected.key}`,\n    publishedAt: selected.published_at || null\n  };\n}\n\nif (items.length === 0) {\n  return failure(\"NO_INPUT\", \"No completed candidate records received.\");\n}\n\nconst preparedRecords = [];\nlet sessionReference = null;\nlet missingTrailerCount = 0;\n\ntry {\n  const sortedItems = items\n    .map(item => item.json)\n    .sort((a, b) =>\n      Number(a.payload?.candidateOrder || 0) -\n      Number(b.payload?.candidateOrder || 0)\n    );\n\n  const firstPayload = sortedItems[0]?.payload;\n  const recommendationRequest =\n    firstPayload?.recommendationRequest;\n\n  if (!recommendationRequest || !firstPayload.sessionId) {\n    return failure(\n      \"MISSING_SESSION\",\n      \"Recommendation session information is missing.\"\n    );\n  }\n\n  sessionReference = {\n    sessionId: firstPayload.sessionId,\n    requestId: recommendationRequest.requestId,\n    userId: recommendationRequest.userId,\n    chatId: recommendationRequest.chatId,\n    messageId: recommendationRequest.messageId,\n    queryText: recommendationRequest.queryText,\n    requestedCount: recommendationRequest.requestedCount,\n    requestedCountSource: recommendationRequest.requestedCountSource,\n    region: recommendationRequest.region,\n    mediaType: recommendationRequest.mediaType,\n    receivedAtUtc: recommendationRequest.receivedAtUtc\n  };\n\n  const expectedTotal = Number(firstPayload.totalCandidates);\n\n  if (items.length !== expectedTotal) {\n    return failure(\n      \"INCOMPLETE_CANDIDATES\",\n      `Expected ${expectedTotal} records but received ${items.length}.`\n    );\n  }\n\n  const seenIds = new Set();\n  const seenOrders = new Set();\n\n  for (const item of sortedItems) {\n    if (item.attempt !== true || !item.payload) {\n      return failure(\n        \"INVALID_CANDIDATE_RECORD\",\n        \"One or more candidate records are invalid.\"\n      );\n    }\n\n    const p = item.payload;\n    const candidate = p.candidate;\n    const details = p.tmdbDetails;\n    const videoResponse = p.tmdbVideos;\n\n    if (\n      p.sessionId !== sessionReference.sessionId ||\n      !candidate ||\n      !details ||\n      !videoResponse\n    ) {\n      return failure(\n        \"MISSING_RECORD_DATA\",\n        \"Candidate, session, details or video data is missing.\"\n      );\n    }\n\n    const tmdbId = String(candidate.tmdbId);\n    const order = Number(p.candidateOrder);\n\n    if (\n      String(details.id) !== tmdbId ||\n      String(videoResponse.id) !== tmdbId\n    ) {\n      return failure(\n        \"TMDB_ID_MISMATCH\",\n        `TMDB response mismatch for ${candidate.title}.`\n      );\n    }\n\n    if (seenIds.has(tmdbId) || seenOrders.has(order)) {\n      return failure(\n        \"DUPLICATE_CANDIDATE\",\n        `Duplicate candidate ID or order found for ${candidate.title}.`\n      );\n    }\n\n    seenIds.add(tmdbId);\n    seenOrders.add(order);\n\n    // Identify movie or TV series.\n    const mediaType =\n      candidate.mediaType === \"movie\" ? \"movie\" : \"tv\";\n\n    const title =\n      details.title ||\n      details.name ||\n      candidate.title ||\n      \"Untitled\";\n\n    const originalTitle =\n      details.original_title ||\n      details.original_name ||\n      candidate.originalTitle ||\n      \"\";\n\n    const releaseDate =\n      details.release_date ||\n      details.first_air_date ||\n      null;\n\n    const releaseYear = releaseDate\n      ? Number(releaseDate.slice(0, 4))\n      : null;\n\n    const genres = (details.genres || [])\n      .map(genre => genre.name)\n      .filter(Boolean);\n\n    const spokenLanguages = (\n      details.spoken_languages || []\n    ).map(language =>\n      language.english_name ||\n      language.name ||\n      language.iso_639_1\n    ).filter(Boolean);\n\n    const countries = (\n      details.production_countries || []\n    ).map(country =>\n      country.name || country.iso_3166_1\n    ).filter(Boolean);\n\n    const rating = details.vote_average ?? null;\n    const voteCount = details.vote_count ?? 0;\n    const overview = details.overview || \"\";\n    const tagline = details.tagline || \"\";\n\n    // Movie/series runtime information.\n    let runtimeText = \"\";\n\n    if (mediaType === \"movie\") {\n      runtimeText = details.runtime\n        ? `${details.runtime} minutes`\n        : \"Not available\";\n    } else {\n      const seasonCount = details.number_of_seasons;\n      const episodeCount = details.number_of_episodes;\n      const runtimes = details.episode_run_time || [];\n\n      const parts = [];\n\n      if (seasonCount != null) {\n        parts.push(`${seasonCount} seasons`);\n      }\n\n      if (episodeCount != null) {\n        parts.push(`${episodeCount} episodes`);\n      }\n\n      if (runtimes.length) {\n        parts.push(\n          `${runtimes.join(\", \")} min per episode`\n        );\n      }\n\n      runtimeText = parts.length\n        ? parts.join(\" • \")\n        : \"Not available\";\n    }\n\n    const trailer = selectTrailer(\n      videoResponse.results || []\n    );\n\n    if (!trailer) missingTrailerCount++;\n\n    const posterUrl = details.poster_path\n      ? `https://image.tmdb.org/t/p/w500${details.poster_path}`\n      : null;\n\n    const tmdbUrl =\n      `https://www.themoviedb.org/${mediaType}/${tmdbId}`;\n\n    const imdbUrl = details.imdb_id\n      ? `https://www.imdb.com/title/${details.imdb_id}/`\n      : null;\n\n    // Prepare Telegram inline keyboard.\n    const keyboardRows = [];\n\n    if (trailer?.url) {\n      keyboardRows.push([\n        {\n          text: \"▶ Watch Trailer\",\n          url: trailer.url\n        }\n      ]);\n    }\n\n    const externalLinks = [\n      {\n        text: \"📺 Where to Watch\",\n        url: tmdbUrl\n      }\n    ];\n\n    if (imdbUrl) {\n      externalLinks.push({\n        text: \"IMDb\",\n        url: imdbUrl\n      });\n    }\n\n    keyboardRows.push(externalLinks);\n\n    keyboardRows.push([\n      {\n        text: \"➕ Add to Watchlist\",\n        callback_data: `wl:add:${mediaType}:${tmdbId}`\n      }\n    ]);\n\n    // Build HTML card text.\n    const safeTitle = escapeHtml(title);\n    const safeOverview = escapeHtml(overview);\n    const safeTagline = escapeHtml(tagline);\n\n    const dateLabel =\n      mediaType === \"movie\" ? \"Release date\" : \"First aired\";\n\n    const metadataLines = [\n      `<b>${safeTitle}${releaseYear ? ` (${releaseYear})` : \"\"}</b>`,\n\n      rating !== null\n        ? `⭐ Rating: ${Number(rating).toFixed(1)}/10 (${formatNumber(voteCount)} votes)`\n        : \"⭐ Rating: Not available\",\n\n      genres.length\n        ? `🎭 Genres: ${escapeHtml(genres.join(\", \"))}`\n        : null,\n\n      releaseDate\n        ? `📅 ${dateLabel}: ${escapeHtml(releaseDate)}`\n        : null,\n\n      `⏱ ${escapeHtml(runtimeText)}`,\n\n      spokenLanguages.length\n        ? `🌐 Language: ${escapeHtml([...new Set(spokenLanguages)].join(\", \"))}`\n        : null,\n\n      countries.length\n        ? `🌍 Country: ${escapeHtml([...new Set(countries)].join(\", \"))}`\n        : null,\n\n      tagline\n        ? `💬 <i>${safeTagline}</i>`\n        : null\n    ].filter(Boolean);\n\n    const baseCaption = metadataLines.join(\"\\n\\n\");\n\n    const fullCaption = overview\n      ? `${baseCaption}\\n\\n📝 <b>Story</b>\\n\\n${safeOverview}`\n      : baseCaption;\n\n    // Keep photo captions within a conservative safe limit.\n    const captionLimit = 950;\n\n    const captionHtml =\n      fullCaption.length <= captionLimit\n        ? fullCaption\n        : baseCaption;\n\n    const detailsMessageHtml =\n      fullCaption.length <= captionLimit\n        ? null\n        : `${safeTitle}\\n\\n📝 <b>Full Story</b>\\n\\n${safeOverview}`;\n\n    const telegramCard = {\n      photoUrl: posterUrl,\n      parseMode: \"HTML\",\n      captionHtml,\n      detailsMessageHtml,\n      inlineKeyboard: {\n        inline_keyboard: keyboardRows\n      },\n      fallbackTextHtml: detailsMessageHtml\n        ? `${baseCaption}\\n\\n📝 <b>Full Story</b>\\n\\n${safeOverview}`\n        : fullCaption\n    };\n\n    // One complete record for temporary Data Table storage.\n    const record = {\n      recordKey: `${sessionReference.sessionId}:${order}`,\n\n      sessionId: sessionReference.sessionId,\n      requestId: sessionReference.requestId,\n      userId: sessionReference.userId,\n      chatId: sessionReference.chatId,\n\n      candidateOrder: order,\n      totalCandidates: expectedTotal,\n      requestedCount: sessionReference.requestedCount,\n\n      tmdbId: details.id,\n      mediaType,\n      title,\n      originalTitle,\n      releaseDate,\n      releaseYear,\n\n      rating,\n      voteCount,\n      genres,\n      overview,\n      posterUrl,\n      trailerUrl: trailer?.url || null,\n      whereToWatchUrl: tmdbUrl,\n      imdbUrl,\n\n      deliveryStatus: \"pending\",\n\n      // Store the entire Telegram-ready card as JSON text.\n      cardPayloadJson: JSON.stringify(telegramCard)\n    };\n\n    preparedRecords.push(record);\n  }\n\n  // Verify candidate orders are complete and sequential.\n  for (let i = 0; i < preparedRecords.length; i++) {\n    if (preparedRecords[i].candidateOrder !== i + 1) {\n      return failure(\n        \"INVALID_CANDIDATE_ORDER\",\n        \"Candidate orders must run sequentially from 1.\"\n      );\n    }\n  }\n\n  return [{\n    json: {\n      attempt: true,\n      payload: {\n        session: {\n          ...sessionReference,\n          totalCandidates: preparedRecords.length,\n          preparedCount: preparedRecords.length\n        },\n\n        summary: {\n          inputCount: items.length,\n          preparedCount: preparedRecords.length,\n          missingTrailerCount,\n          status: \"ready\"\n        },\n\n        records: preparedRecords\n      },\n      error: null\n    }\n  }];\n\n} catch (error) {\n  return failure(\n    \"PREPARATION_FAILED\",\n    error.message || \"Unable to prepare Telegram records.\"\n  );\n}\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1088,
+        0
+      ],
+      "id": "2665b351-8a84-41b6-8199-e91967029f78",
+      "name": "Prepare Telegram-Ready Records"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "ATrR3KYGmS4U3Bka",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/ATrR3KYGmS4U3Bka",
+          "cachedResultName": "TG-REC-04 — Store Recommendation Session in Data Tables"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "attempt": "={{ $json.attempt }}",
+            "payload": "={{ $json.payload }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "attempt",
+              "displayName": "attempt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "payload",
+              "displayName": "payload",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1344,
+        0
+      ],
+      "id": "b5e0730b-8da9-4680-913e-687c33a06bbc",
+      "name": "Store Recommendation Session in Data Tables"
+    },
+    {
+      "parameters": {
+        "inputSource": "jsonExample",
+        "jsonExample": "{\n  \"attempt\": null,\n  \"payload\": {}\n}"
+      },
+      "id": "a242c2b1-3089-449b-bf54-ab8a624b3e8c",
+      "typeVersion": 1.1,
+      "name": "Fetch Candidate Details Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        0,
+        224
+      ]
+    }
+  ],
+  "pinData": {
+    "Fetch Candidate Details Trigger": [
+      {
+        "json": {
+          "attempt": true,
+          "payload": {
+            "recommendationRequest": {
+              "requestId": "tg-48198955",
+              "updateId": 48198955,
+              "userId": 6616044941,
+              "chatId": 6616044941,
+              "messageId": 21,
+              "queryText": "give me the best korean zombie movies",
+              "requestedCount": 4,
+              "requestedCountSource": "default",
+              "region": "IN",
+              "mediaType": "movie",
+              "criteria": {
+                "genres": [],
+                "languages": [
+                  "Korean"
+                ],
+                "industry": null,
+                "releaseYearMin": null,
+                "releaseYearMax": null,
+                "moods": [],
+                "excludeTitles": []
+              },
+              "receivedAtUtc": "2026-11-12T07:58:23.438Z"
+            },
+            "discoveryPlan": {
+              "requestMode": "criteria_discovery",
+              "mediaType": "movie",
+              "title": null,
+              "referenceTitle": null,
+              "requestedCount": 4,
+              "sortPreference": "best_rated",
+              "queryText": "give me the best korean zombie movies",
+              "criteria": {
+                "genres": [],
+                "keywords": [
+                  "zombie"
+                ],
+                "languages": [
+                  "Korean"
+                ],
+                "originalLanguages": [
+                  "ko"
+                ],
+                "originCountries": [
+                  "KR"
+                ],
+                "inferredCriteria": [
+                  "originalLanguages",
+                  "originCountries"
+                ],
+                "industry": null,
+                "releaseYearMin": null,
+                "releaseYearMax": null,
+                "moods": [],
+                "excludeTitles": []
+              }
+            },
+            "candidatePoolSummary": {
+              "mediaType": "movie",
+              "requestedCount": 4,
+              "sortPreference": "best_rated",
+              "selectionSummary": {
+                "inputCandidateCount": 20,
+                "selectedCandidateCount": 7,
+                "omittedCandidateCount": 13,
+                "selectedConfidenceTier": "established",
+                "selectionPolicy": "highest_available_confidence_tier"
+              },
+              "discoverySummary": {
+                "currentPage": 1,
+                "totalPages": 2,
+                "totalResults": 23,
+                "hasMorePages": true,
+                "fetchedCandidateCount": 20
+              }
+            },
+            "candidateOrder": 1,
+            "totalCandidates": 7,
+            "sessionId": "tg-48198955",
+            "candidate": {
+              "tmdbId": 1375646,
+              "mediaType": "movie",
+              "title": "Colony",
+              "originalTitle": "군체",
+              "overview": "Professor Se-jeong is thrust into a bloody nightmare when a rapidly mutating virus is released during a biotech conference causing authorities to seal the facility. Trapped inside with no escape, Se-jeong along with a small group of survivors must fight to stay alive while the infected undergo horrific transformations.",
+              "genreIds": [
+                27,
+                28,
+                878
+              ],
+              "originalLanguage": "ko",
+              "releaseDate": "2026-05-21",
+              "posterPath": "/enz3WLx5QU1FUyhXZld04QWIc6N.jpg",
+              "backdropPath": "/iGViga8sDCET1S6GfwOlAbuhSGQ.jpg",
+              "voteAverage": 8.184,
+              "voteCount": 1573,
+              "popularity": 42.5027,
+              "adult": false,
+              "filterStatus": "eligible",
+              "ranking": {
+                "preference": "best_rated",
+                "score": 8.083845522003768,
+                "scoreType": "bayesian_weighted_rating",
+                "voteAverage": 8.184,
+                "voteCount": 1573,
+                "weightedRating": 8.0838,
+                "ratingConfidence": "established",
+                "popularity": 42.5027,
+                "popularityNormalized": 1,
+                "keywordTextScore": 0,
+                "relevanceScore": 0.3925,
+                "rank": 1
+              }
+            }
+          }
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      },
+      {
+        "json": {
+          "attempt": true,
+          "payload": {
+            "recommendationRequest": {
+              "requestId": "tg-48198955",
+              "updateId": 48198955,
+              "userId": 6616044941,
+              "chatId": 6616044941,
+              "messageId": 21,
+              "queryText": "give me the best korean zombie movies",
+              "requestedCount": 4,
+              "requestedCountSource": "default",
+              "region": "IN",
+              "mediaType": "movie",
+              "criteria": {
+                "genres": [],
+                "languages": [
+                  "Korean"
+                ],
+                "industry": null,
+                "releaseYearMin": null,
+                "releaseYearMax": null,
+                "moods": [],
+                "excludeTitles": []
+              },
+              "receivedAtUtc": "2026-11-12T07:58:23.438Z"
+            },
+            "discoveryPlan": {
+              "requestMode": "criteria_discovery",
+              "mediaType": "movie",
+              "title": null,
+              "referenceTitle": null,
+              "requestedCount": 4,
+              "sortPreference": "best_rated",
+              "queryText": "give me the best korean zombie movies",
+              "criteria": {
+                "genres": [],
+                "keywords": [
+                  "zombie"
+                ],
+                "languages": [
+                  "Korean"
+                ],
+                "originalLanguages": [
+                  "ko"
+                ],
+                "originCountries": [
+                  "KR"
+                ],
+                "inferredCriteria": [
+                  "originalLanguages",
+                  "originCountries"
+                ],
+                "industry": null,
+                "releaseYearMin": null,
+                "releaseYearMax": null,
+                "moods": [],
+                "excludeTitles": []
+              }
+            },
+            "candidatePoolSummary": {
+              "mediaType": "movie",
+              "requestedCount": 4,
+              "sortPreference": "best_rated",
+              "selectionSummary": {
+                "inputCandidateCount": 20,
+                "selectedCandidateCount": 7,
+                "omittedCandidateCount": 13,
+                "selectedConfidenceTier": "established",
+                "selectionPolicy": "highest_available_confidence_tier"
+              },
+              "discoverySummary": {
+                "currentPage": 1,
+                "totalPages": 2,
+                "totalResults": 23,
+                "hasMorePages": true,
+                "fetchedCandidateCount": 20
+              }
+            },
+            "candidateOrder": 2,
+            "totalCandidates": 7,
+            "sessionId": "tg-48198955",
+            "candidate": {
+              "tmdbId": 396535,
+              "mediaType": "movie",
+              "title": "Train to Busan",
+              "originalTitle": "부산행",
+              "overview": "When a zombie virus pushes Korea into a state of emergency, those trapped on an express train to Busan must fight for their own survival.",
+              "genreIds": [
+                28,
+                27,
+                53,
+                12
+              ],
+              "originalLanguage": "ko",
+              "releaseDate": "2016-07-20",
+              "posterPath": "/vNVFt6dtcqnI7hqa6LFBUibuFiw.jpg",
+              "backdropPath": "/brnfCYyz8EMbBrHgmh8sCwBi5i1.jpg",
+              "voteAverage": 7.75,
+              "voteCount": 8922,
+              "popularity": 15.1145,
+              "adult": false,
+              "filterStatus": "eligible",
+              "ranking": {
+                "preference": "best_rated",
+                "score": 7.741923068754129,
+                "scoreType": "bayesian_weighted_rating",
+                "voteAverage": 7.75,
+                "voteCount": 8922,
+                "weightedRating": 7.7419,
+                "ratingConfidence": "established",
+                "popularity": 15.1145,
+                "popularityNormalized": 0.3556,
+                "keywordTextScore": 0.7,
+                "relevanceScore": 0.6706,
+                "rank": 2
+              }
+            }
+          }
+        },
+        "pairedItem": {
+          "item": 1
+        }
+      },
+      {
+        "json": {
+          "attempt": true,
+          "payload": {
+            "recommendationRequest": {
+              "requestId": "tg-48198955",
+              "updateId": 48198955,
+              "userId": 6616044941,
+              "chatId": 6616044941,
+              "messageId": 21,
+              "queryText": "give me the best korean zombie movies",
+              "requestedCount": 4,
+              "requestedCountSource": "default",
+              "region": "IN",
+              "mediaType": "movie",
+              "criteria": {
+                "genres": [],
+                "languages": [
+                  "Korean"
+                ],
+                "industry": null,
+                "releaseYearMin": null,
+                "releaseYearMax": null,
+                "moods": [],
+                "excludeTitles": []
+              },
+              "receivedAtUtc": "2026-11-12T07:58:23.438Z"
+            },
+            "discoveryPlan": {
+              "requestMode": "criteria_discovery",
+              "mediaType": "movie",
+              "title": null,
+              "referenceTitle": null,
+              "requestedCount": 4,
+              "sortPreference": "best_rated",
+              "queryText": "give me the best korean zombie movies",
+              "criteria": {
+                "genres": [],
+                "keywords": [
+                  "zombie"
+                ],
+                "languages": [
+                  "Korean"
+                ],
+                "originalLanguages": [
+                  "ko"
+                ],
+                "originCountries": [
+                  "KR"
+                ],
+                "inferredCriteria": [
+                  "originalLanguages",
+                  "originCountries"
+                ],
+                "industry": null,
+                "releaseYearMin": null,
+                "releaseYearMax": null,
+                "moods": [],
+                "excludeTitles": []
+              }
+            },
+            "candidatePoolSummary": {
+              "mediaType": "movie",
+              "requestedCount": 4,
+              "sortPreference": "best_rated",
+              "selectionSummary": {
+                "inputCandidateCount": 20,
+                "selectedCandidateCount": 7,
+                "omittedCandidateCount": 13,
+                "selectedConfidenceTier": "established",
+                "selectionPolicy": "highest_available_confidence_tier"
+              },
+              "discoverySummary": {
+                "currentPage": 1,
+                "totalPages": 2,
+                "totalResults": 23,
+                "hasMorePages": true,
+                "fetchedCandidateCount": 20
+              }
+            },
+            "candidateOrder": 3,
+            "totalCandidates": 7,
+            "sessionId": "tg-48198955",
+            "candidate": {
+              "tmdbId": 293670,
+              "mediaType": "movie",
+              "title": "The Wailing",
+              "originalTitle": "곡성",
+              "overview": "A stranger arrives in a little village and soon after a mysterious sickness starts spreading. A policeman is drawn into the incident and is forced to solve the mystery in order to save his daughter.",
+              "genreIds": [
+                27,
+                9648
+              ],
+              "originalLanguage": "ko",
+              "releaseDate": "2016-05-12",
+              "posterPath": "/lWE9ih9qgjx8HatYboP7fG0nri.jpg",
+              "backdropPath": "/9qxBNfI1QFbiZS62fsgaUd563t2.jpg",
+              "voteAverage": 7.401,
+              "voteCount": 2238,
+              "popularity": 7.5219,
+              "adult": false,
+              "filterStatus": "eligible",
+              "ranking": {
+                "preference": "best_rated",
+                "score": 7.406292759892632,
+                "scoreType": "bayesian_weighted_rating",
+                "voteAverage": 7.401,
+                "voteCount": 2238,
+                "weightedRating": 7.4063,
+                "ratingConfidence": "established",
+                "popularity": 7.5219,
+                "popularityNormalized": 0.177,
+                "keywordTextScore": 0,
+                "relevanceScore": 0.2487,
+                "rank": 3
+              }
+            }
+          }
+        },
+        "pairedItem": {
+          "item": 2
+        }
+      },
+      {
+        "json": {
+          "attempt": true,
+          "payload": {
+            "recommendationRequest": {
+              "requestId": "tg-48198955",
+              "updateId": 48198955,
+              "userId": 6616044941,
+              "chatId": 6616044941,
+              "messageId": 21,
+              "queryText": "give me the best korean zombie movies",
+              "requestedCount": 4,
+              "requestedCountSource": "default",
+              "region": "IN",
+              "mediaType": "movie",
+              "criteria": {
+                "genres": [],
+                "languages": [
+                  "Korean"
+                ],
+                "industry": null,
+                "releaseYearMin": null,
+                "releaseYearMax": null,
+                "moods": [],
+                "excludeTitles": []
+              },
+              "receivedAtUtc": "2026-11-12T07:58:23.438Z"
+            },
+            "discoveryPlan": {
+              "requestMode": "criteria_discovery",
+              "mediaType": "movie",
+              "title": null,
+              "referenceTitle": null,
+              "requestedCount": 4,
+              "sortPreference": "best_rated",
+              "queryText": "give me the best korean zombie movies",
+              "criteria": {
+                "genres": [],
+                "keywords": [
+                  "zombie"
+                ],
+                "languages": [
+                  "Korean"
+                ],
+                "originalLanguages": [
+                  "ko"
+                ],
+                "originCountries": [
+                  "KR"
+                ],
+                "inferredCriteria": [
+                  "originalLanguages",
+                  "originCountries"
+                ],
+                "industry": null,
+                "releaseYearMin": null,
+                "releaseYearMax": null,
+                "moods": [],
+                "excludeTitles": []
+              }
+            },
+            "candidatePoolSummary": {
+              "mediaType": "movie",
+              "requestedCount": 4,
+              "sortPreference": "best_rated",
+              "selectionSummary": {
+                "inputCandidateCount": 20,
+                "selectedCandidateCount": 7,
+                "omittedCandidateCount": 13,
+                "selectedConfidenceTier": "established",
+                "selectionPolicy": "highest_available_confidence_tier"
+              },
+              "discoverySummary": {
+                "currentPage": 1,
+                "totalPages": 2,
+                "totalResults": 23,
+                "hasMorePages": true,
+                "fetchedCandidateCount": 20
+              }
+            },
+            "candidateOrder": 4,
+            "totalCandidates": 7,
+            "sessionId": "tg-48198955",
+            "candidate": {
+              "tmdbId": 614696,
+              "mediaType": "movie",
+              "title": "#Alive",
+              "originalTitle": "#살아있다",
+              "overview": "As a grisly virus rampages a city, a lone man stays locked inside his apartment, digitally cut off from seeking help and desperate to find a way out.",
+              "genreIds": [
+                28,
+                27,
+                878
+              ],
+              "originalLanguage": "ko",
+              "releaseDate": "2020-06-24",
+              "posterPath": "/lZPvLUMYEPLTE2df1VW5FHTYC8N.jpg",
+              "backdropPath": "/k2SY15W9QXH9qL8f4a4BbytV1BE.jpg",
+              "voteAverage": 7.189,
+              "voteCount": 2147,
+              "popularity": 4.5146,
+              "adult": false,
+              "filterStatus": "eligible",
+              "ranking": {
+                "preference": "best_rated",
+                "score": 7.216604666922349,
+                "scoreType": "bayesian_weighted_rating",
+                "voteAverage": 7.189,
+                "voteCount": 2147,
+                "weightedRating": 7.2166,
+                "ratingConfidence": "established",
+                "popularity": 4.5146,
+                "popularityNormalized": 0.1062,
+                "keywordTextScore": 0,
+                "relevanceScore": 0.2324,
+                "rank": 4
+              }
+            }
+          }
+        },
+        "pairedItem": {
+          "item": 3
+        }
+      },
+      {
+        "json": {
+          "attempt": true,
+          "payload": {
+            "recommendationRequest": {
+              "requestId": "tg-48198955",
+              "updateId": 48198955,
+              "userId": 6616044941,
+              "chatId": 6616044941,
+              "messageId": 21,
+              "queryText": "give me the best korean zombie movies",
+              "requestedCount": 4,
+              "requestedCountSource": "default",
+              "region": "IN",
+              "mediaType": "movie",
+              "criteria": {
+                "genres": [],
+                "languages": [
+                  "Korean"
+                ],
+                "industry": null,
+                "releaseYearMin": null,
+                "releaseYearMax": null,
+                "moods": [],
+                "excludeTitles": []
+              },
+              "receivedAtUtc": "2026-11-12T07:58:23.438Z"
+            },
+            "discoveryPlan": {
+              "requestMode": "criteria_discovery",
+              "mediaType": "movie",
+              "title": null,
+              "referenceTitle": null,
+              "requestedCount": 4,
+              "sortPreference": "best_rated",
+              "queryText": "give me the best korean zombie movies",
+              "criteria": {
+                "genres": [],
+                "keywords": [
+                  "zombie"
+                ],
+                "languages": [
+                  "Korean"
+                ],
+                "originalLanguages": [
+                  "ko"
+                ],
+                "originCountries": [
+                  "KR"
+                ],
+                "inferredCriteria": [
+                  "originalLanguages",
+                  "originCountries"
+                ],
+                "industry": null,
+                "releaseYearMin": null,
+                "releaseYearMax": null,
+                "moods": [],
+                "excludeTitles": []
+              }
+            },
+            "candidatePoolSummary": {
+              "mediaType": "movie",
+              "requestedCount": 4,
+              "sortPreference": "best_rated",
+              "selectionSummary": {
+                "inputCandidateCount": 20,
+                "selectedCandidateCount": 7,
+                "omittedCandidateCount": 13,
+                "selectedConfidenceTier": "established",
+                "selectionPolicy": "highest_available_confidence_tier"
+              },
+              "discoverySummary": {
+                "currentPage": 1,
+                "totalPages": 2,
+                "totalResults": 23,
+                "hasMorePages": true,
+                "fetchedCandidateCount": 20
+              }
+            },
+            "candidateOrder": 5,
+            "totalCandidates": 7,
+            "sessionId": "tg-48198955",
+            "candidate": {
+              "tmdbId": 845222,
+              "mediaType": "movie",
+              "title": "Kingdom: Ashin of the North",
+              "originalTitle": "킹덤: 아신전",
+              "overview": "Tragedy, betrayal and a mysterious discovery fuel a woman's vengeance for the loss of her tribe and family.",
+              "genreIds": [
+                18,
+                14,
+                53
+              ],
+              "originalLanguage": "ko",
+              "releaseDate": "2021-07-23",
+              "posterPath": "/piGZDwFW4urLYDWGiYJMrt6hdCS.jpg",
+              "backdropPath": "/pfcj8IYB5bK8RTWiHwOCGfIzVw6.jpg",
+              "voteAverage": 7.102,
+              "voteCount": 661,
+              "popularity": 3.1947,
+              "adult": false,
+              "filterStatus": "eligible",
+              "ranking": {
+                "preference": "best_rated",
+                "score": 7.1985075593994186,
+                "scoreType": "bayesian_weighted_rating",
+                "voteAverage": 7.102,
+                "voteCount": 661,
+                "weightedRating": 7.1985,
+                "ratingConfidence": "established",
+                "popularity": 3.1947,
+                "popularityNormalized": 0.0752,
+                "keywordTextScore": 0,
+                "relevanceScore": 0.2272,
+                "rank": 5
+              }
+            }
+          }
+        },
+        "pairedItem": {
+          "item": 4
+        }
+      },
+      {
+        "json": {
+          "attempt": true,
+          "payload": {
+            "recommendationRequest": {
+              "requestId": "tg-48198955",
+              "updateId": 48198955,
+              "userId": 6616044941,
+              "chatId": 6616044941,
+              "messageId": 21,
+              "queryText": "give me the best korean zombie movies",
+              "requestedCount": 4,
+              "requestedCountSource": "default",
+              "region": "IN",
+              "mediaType": "movie",
+              "criteria": {
+                "genres": [],
+                "languages": [
+                  "Korean"
+                ],
+                "industry": null,
+                "releaseYearMin": null,
+                "releaseYearMax": null,
+                "moods": [],
+                "excludeTitles": []
+              },
+              "receivedAtUtc": "2026-11-12T07:58:23.438Z"
+            },
+            "discoveryPlan": {
+              "requestMode": "criteria_discovery",
+              "mediaType": "movie",
+              "title": null,
+              "referenceTitle": null,
+              "requestedCount": 4,
+              "sortPreference": "best_rated",
+              "queryText": "give me the best korean zombie movies",
+              "criteria": {
+                "genres": [],
+                "keywords": [
+                  "zombie"
+                ],
+                "languages": [
+                  "Korean"
+                ],
+                "originalLanguages": [
+                  "ko"
+                ],
+                "originCountries": [
+                  "KR"
+                ],
+                "inferredCriteria": [
+                  "originalLanguages",
+                  "originCountries"
+                ],
+                "industry": null,
+                "releaseYearMin": null,
+                "releaseYearMax": null,
+                "moods": [],
+                "excludeTitles": []
+              }
+            },
+            "candidatePoolSummary": {
+              "mediaType": "movie",
+              "requestedCount": 4,
+              "sortPreference": "best_rated",
+              "selectionSummary": {
+                "inputCandidateCount": 20,
+                "selectedCandidateCount": 7,
+                "omittedCandidateCount": 13,
+                "selectedConfidenceTier": "established",
+                "selectionPolicy": "highest_available_confidence_tier"
+              },
+              "discoverySummary": {
+                "currentPage": 1,
+                "totalPages": 2,
+                "totalResults": 23,
+                "hasMorePages": true,
+                "fetchedCandidateCount": 20
+              }
+            },
+            "candidateOrder": 6,
+            "totalCandidates": 7,
+            "sessionId": "tg-48198955",
+            "candidate": {
+              "tmdbId": 389868,
+              "mediaType": "movie",
+              "title": "Seoul Station",
+              "originalTitle": "서울역",
+              "overview": "When a zombie virus erupts from Seoul Station, a young woman fights to survive on the streets while her boyfriend and father track her down.",
+              "genreIds": [
+                16,
+                27,
+                878,
+                28,
+                53
+              ],
+              "originalLanguage": "ko",
+              "releaseDate": "2016-08-17",
+              "posterPath": "/4O9pQggt8V7a9g6brsyZx2zEHRj.jpg",
+              "backdropPath": "/x4Am9WtOSxEsfeBqU216n7ZA7G.jpg",
+              "voteAverage": 6.5,
+              "voteCount": 519,
+              "popularity": 1.7074,
+              "adult": false,
+              "filterStatus": "eligible",
+              "ranking": {
+                "preference": "best_rated",
+                "score": 6.810036913670832,
+                "scoreType": "bayesian_weighted_rating",
+                "voteAverage": 6.5,
+                "voteCount": 519,
+                "weightedRating": 6.81,
+                "ratingConfidence": "established",
+                "popularity": 1.7074,
+                "popularityNormalized": 0.0402,
+                "keywordTextScore": 0.7,
+                "relevanceScore": 0.5953,
+                "rank": 6
+              }
+            }
+          }
+        },
+        "pairedItem": {
+          "item": 5
+        }
+      },
+      {
+        "json": {
+          "attempt": true,
+          "payload": {
+            "recommendationRequest": {
+              "requestId": "tg-48198955",
+              "updateId": 48198955,
+              "userId": 6616044941,
+              "chatId": 6616044941,
+              "messageId": 21,
+              "queryText": "give me the best korean zombie movies",
+              "requestedCount": 4,
+              "requestedCountSource": "default",
+              "region": "IN",
+              "mediaType": "movie",
+              "criteria": {
+                "genres": [],
+                "languages": [
+                  "Korean"
+                ],
+                "industry": null,
+                "releaseYearMin": null,
+                "releaseYearMax": null,
+                "moods": [],
+                "excludeTitles": []
+              },
+              "receivedAtUtc": "2026-11-12T07:58:23.438Z"
+            },
+            "discoveryPlan": {
+              "requestMode": "criteria_discovery",
+              "mediaType": "movie",
+              "title": null,
+              "referenceTitle": null,
+              "requestedCount": 4,
+              "sortPreference": "best_rated",
+              "queryText": "give me the best korean zombie movies",
+              "criteria": {
+                "genres": [],
+                "keywords": [
+                  "zombie"
+                ],
+                "languages": [
+                  "Korean"
+                ],
+                "originalLanguages": [
+                  "ko"
+                ],
+                "originCountries": [
+                  "KR"
+                ],
+                "inferredCriteria": [
+                  "originalLanguages",
+                  "originCountries"
+                ],
+                "industry": null,
+                "releaseYearMin": null,
+                "releaseYearMax": null,
+                "moods": [],
+                "excludeTitles": []
+              }
+            },
+            "candidatePoolSummary": {
+              "mediaType": "movie",
+              "requestedCount": 4,
+              "sortPreference": "best_rated",
+              "selectionSummary": {
+                "inputCandidateCount": 20,
+                "selectedCandidateCount": 7,
+                "omittedCandidateCount": 13,
+                "selectedConfidenceTier": "established",
+                "selectionPolicy": "highest_available_confidence_tier"
+              },
+              "discoverySummary": {
+                "currentPage": 1,
+                "totalPages": 2,
+                "totalResults": 23,
+                "hasMorePages": true,
+                "fetchedCandidateCount": 20
+              }
+            },
+            "candidateOrder": 7,
+            "totalCandidates": 7,
+            "sessionId": "tg-48198955",
+            "candidate": {
+              "tmdbId": 581392,
+              "mediaType": "movie",
+              "title": "Peninsula",
+              "originalTitle": "반도",
+              "overview": "A soldier and his team battle hordes of post-apocalyptic zombies in the wastelands of the Korean Peninsula.",
+              "genreIds": [
+                27,
+                28,
+                53,
+                12
+              ],
+              "originalLanguage": "ko",
+              "releaseDate": "2020-07-15",
+              "posterPath": "/eeqvAzCccAZOhU3RfbvHB3s44S6.jpg",
+              "backdropPath": "/gEjNlhZhyHeto6Fy5wWy5Uk3A9D.jpg",
+              "voteAverage": 6.67,
+              "voteCount": 2714,
+              "popularity": 9.1269,
+              "adult": false,
+              "filterStatus": "eligible",
+              "ranking": {
+                "preference": "best_rated",
+                "score": 6.736099320719592,
+                "scoreType": "bayesian_weighted_rating",
+                "voteAverage": 6.67,
+                "voteCount": 2714,
+                "weightedRating": 6.7361,
+                "ratingConfidence": "established",
+                "popularity": 9.1269,
+                "popularityNormalized": 0.2147,
+                "keywordTextScore": 0.7,
+                "relevanceScore": 0.6193,
+                "rank": 7
+              }
+            }
+          }
+        },
+        "pairedItem": {
+          "item": 6
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Collect Completed Candidate Records",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch TMDB Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split & Validate Candidate Input": {
+      "main": [
+        [
+          {
+            "node": "Wait 2 second",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 2 second": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch TMDB Details": {
+      "main": [
+        [
+          {
+            "node": "Wait 10 second",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 10 second": {
+      "main": [
+        [
+          {
+            "node": "Fetch TMDB Videos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch TMDB Videos": {
+      "main": [
+        [
+          {
+            "node": "Attach Candidate & TMDB Responses",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach Candidate & TMDB Responses": {
+      "main": [
+        [
+          {
+            "node": "Wait 10 seconds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 10 seconds": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Completed Candidate Records": {
+      "main": [
+        [
+          {
+            "node": "Prepare Telegram-Ready Records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Telegram-Ready Records": {
+      "main": [
+        [
+          {
+            "node": "Store Recommendation Session in Data Tables",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Candidate Details Trigger": {
+      "main": [
+        [
+          {
+            "node": "Split & Validate Candidate Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "2313d456-ac9e-4684-a299-3587784afcc5",
+  "meta": {
+    "instanceId": "a4743db3ca9dfc26ce75aec78cad7691da9a3c286209f2862dca589208a57c6b"
+  },
+  "nodeGroups": [],
+  "id": "22fJjFTEtXHI8TDH",
+  "tags": []
+}

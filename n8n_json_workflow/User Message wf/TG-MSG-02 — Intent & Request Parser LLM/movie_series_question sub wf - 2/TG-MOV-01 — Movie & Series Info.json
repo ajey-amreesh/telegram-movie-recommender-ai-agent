@@ -1,0 +1,988 @@
+{
+  "name": "TG-MOV-01 — Movie & Series Info",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "jsonExample",
+        "jsonExample": "{\n  \"attempt\": null,\n  \"payload\":{}\n}"
+      },
+      "id": "c055762a-8fe7-4141-a639-df2372f30060",
+      "typeVersion": 1.1,
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        256,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nfunction fail(code, message, issues = []) {\n  return [{\n    json: {\n      attempt: false,\n      payload: null,\n      error: {\n        code,\n        message,\n        issueCount: issues.length,\n        issues\n      }\n    }\n  }];\n}\n\n// 1. Validate input count\nif (items.length !== 1) {\n  return fail(\n    \"MOVIE_INFO_INPUT_COUNT_INVALID\",\n    `Expected exactly one input item but received ${items.length}.`\n  );\n}\n\nconst root = items[0].json;\n\n// 2. Validate the parent workflow response\nif (root.attempt !== true || !root.payload) {\n  return fail(\n    \"MOVIE_INFO_INPUT_INVALID\",\n    \"A valid movie or series question request is required.\"\n  );\n}\n\nconst source = root.payload;\nconst intentData = source.intentData ?? {};\nconst issues = [];\n\n// 3. Validate intent and dispatch\nif (source.intent !== \"movie_series_question\") {\n  issues.push({\n    field: \"intent\",\n    code: \"INVALID_INTENT\",\n    received: source.intent ?? null,\n    expected: \"movie_series_question\"\n  });\n}\n\nif (source.dispatchKey !== \"movie_series_question\") {\n  issues.push({\n    field: \"dispatchKey\",\n    code: \"INVALID_DISPATCH_KEY\",\n    received: source.dispatchKey ?? null,\n    expected: \"movie_series_question\"\n  });\n}\n\n// 4. Validate request title\nconst title =\n  typeof intentData.title === \"string\"\n    ? intentData.title.trim()\n    : \"\";\n\nif (!title) {\n  issues.push({\n    field: \"intentData.title\",\n    code: \"TITLE_MISSING\",\n    message: \"A movie or series title is required.\"\n  });\n}\n\n// 5. Validate and normalize media type\nconst receivedMediaType =\n  typeof intentData.mediaType === \"string\"\n    ? intentData.mediaType.trim().toLowerCase()\n    : \"\";\n\nlet mediaType = null;\n\nif (receivedMediaType === \"movie\") {\n  mediaType = \"movie\";\n} else if (\n  receivedMediaType === \"tv\" ||\n  receivedMediaType === \"series\"\n) {\n  mediaType = \"tv\";\n} else {\n  issues.push({\n    field: \"intentData.mediaType\",\n    code: \"MEDIA_TYPE_INVALID\",\n    received: intentData.mediaType ?? null,\n    expected: [\"movie\", \"tv\", \"series\"]\n  });\n}\n\n// 6. Validate Telegram chat\nconst chatId = source.chat?.id;\n\nif (\n  chatId === null ||\n  chatId === undefined ||\n  String(chatId).trim() === \"\"\n) {\n  issues.push({\n    field: \"chat.id\",\n    code: \"CHAT_ID_MISSING\",\n    message: \"Telegram chat ID is required.\"\n  });\n}\n\n// 7. Validate user\nconst userId = source.user?.id;\n\nif (\n  userId === null ||\n  userId === undefined ||\n  String(userId).trim() === \"\"\n) {\n  issues.push({\n    field: \"user.id\",\n    code: \"USER_ID_MISSING\",\n    message: \"Telegram user ID is required.\"\n  });\n}\n\n// 8. Check whether clarification is required\nif (source.clarification?.required === true) {\n  issues.push({\n    field: \"clarification.required\",\n    code: \"CLARIFICATION_REQUIRED\",\n    message: \"The request requires clarification before processing.\"\n  });\n}\n\n// 9. Validate confidence when provided\nconst confidence = source.intentConfidence;\n\nif (\n  confidence !== undefined &&\n  (\n    typeof confidence !== \"number\" ||\n    !Number.isFinite(confidence) ||\n    confidence < 0 ||\n    confidence > 1\n  )\n) {\n  issues.push({\n    field: \"intentConfidence\",\n    code: \"INVALID_INTENT_CONFIDENCE\",\n    received: confidence\n  });\n}\n\n// 10. Return validation errors\nif (issues.length > 0) {\n  return fail(\n    \"MOVIE_INFO_REQUEST_VALIDATION_FAILED\",\n    \"The movie or series request failed validation.\",\n    issues\n  );\n}\n\n// 11. Prepare normalized request\nreturn [{\n  json: {\n    attempt: true,\n    payload: {\n      request: {\n        requestMode: intentData.requestMode ?? null,\n        mediaType,\n        title,\n        question:\n          intentData.question ??\n          source.message?.textTrimmed ??\n          null,\n\n        userId,\n        chatId,\n        messageId: source.message?.id ?? null,\n        updateId: source.updateId ?? null,\n        receivedAtUtc: source.receivedAtUtc ?? null\n      },\n\n      source\n    },\n    error: null\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        544,
+        368
+      ],
+      "id": "bff9f2c9-8298-4191-9831-adfdfb624993",
+      "name": "Validate & Prepare Movie Info Request"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.payload.request.mediaType }}",
+                    "rightValue": "movie",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "4898d31a-7e89-4175-b898-f2bae40ecfce"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Movie"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "6a7f9374-ae5e-4586-be8e-311afac5a58c",
+                    "leftValue": "={{ $json.payload.request.mediaType }}",
+                    "rightValue": "tv",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Series"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "8ba5a711-0dc2-4fe8-ab6f-7fb14b36e3a1",
+                    "leftValue": "={{ $json.attempt }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "false",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Error Branch"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        864,
+        352
+      ],
+      "id": "f611d2ab-3457-44e8-ad1b-6773a9c0eb11",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "url": "=https://tmdb-proxy.ajeyamreesh1919.workers.dev/3/movie/{{ $json.payload.movieInfoSearch.selectedCandidate.tmdbId }}/videos",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "language",
+              "value": "en-US"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 15000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2016,
+        128
+      ],
+      "id": "7f09b077-a9c5-46a7-9456-44d5f99891b6",
+      "name": "Get Movie Videos",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "exh51pKCEA5rwo6m",
+          "name": "TMDB API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\n\nconst videoResponse = input.tmdbMovieVideos ?? input;\nconst videos = Array.isArray(videoResponse.results)\n  ? videoResponse.results\n  : [];\n\nconst candidates = videos.filter(video =>\n  video.site === \"YouTube\" &&\n  video.type === \"Trailer\" &&\n  video.official === true &&\n  video.key\n);\n\ncandidates.sort((a, b) => {\n  const score = video =>\n    /official trailer/i.test(video.name || \"\") ? 1 : 0;\n\n  return score(b) - score(a);\n});\n\nconst selected = candidates[0] ?? null;\n\nconst selectedTrailer = selected\n  ? {\n      name: selected.name,\n      key: selected.key,\n      url: `https://www.youtube.com/watch?v=${selected.key}`,\n      type: selected.type,\n      official: selected.official,\n      publishedAt: selected.published_at\n    }\n  : null;\n\nif (input.payload) {\n  return [{\n    json: {\n      attempt: input.attempt,\n      payload: {\n        ...input.payload,\n        movieInfoVideo: {\n          trailerFound: !!selectedTrailer,\n          selectedTrailer\n        }\n      },\n      error: input.error ?? null\n    }\n  }];\n}\n\nreturn [{\n  json: {\n    tmdbId: videoResponse.id,\n    movieInfoVideo: {\n      trailerFound: !!selectedTrailer,\n      selectedTrailer\n    }\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2256,
+        128
+      ],
+      "id": "3751db8a-4b43-4b8c-b86c-bd3c1037809d",
+      "name": "Select Official Trailer"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst preparedNode = $(\"Validate & Prepare Movie Info Request\").first().json;\nconst movieNode = $(\"Validate Selected Movie\").first().json;\nconst trailerNode = $(\"Select Official Trailer\").first().json;\n\n// Original validated Telegram request\nconst request =\n  movieNode.payload?.request ??\n  preparedNode.payload?.request ??\n  null;\n\n// Selected movie from TMDB search\nconst searchData = movieNode.payload?.movieInfoSearch ?? null;\nconst candidate = searchData?.selectedCandidate ?? null;\n\n// Selected trailer from the video-selection node\nconst videoData =\n  trailerNode.payload?.movieInfoVideo ??\n  trailerNode.movieInfoVideo ??\n  null;\n\nconst selectedTrailer = videoData?.selectedTrailer ?? null;\n\n// Original normalized Telegram envelope\nconst source = preparedNode.payload?.source ?? null;\n\n// Prepare a consolidated movie object\nconst movie = candidate\n  ? {\n      tmdbId: candidate.tmdbId,\n      mediaType: candidate.tmdbMediaType ?? request?.mediaType ?? \"movie\",\n\n      title: candidate.title,\n      originalTitle: candidate.originalTitle,\n\n      releaseDate: candidate.releaseDate,\n      releaseYear: candidate.releaseYear,\n\n      overview: candidate.overview,\n\n      posterPath: candidate.posterPath,\n      posterUrl: candidate.posterPath\n        ? `https://image.tmdb.org/t/p/w500${candidate.posterPath}`\n        : null,\n\n      backdropPath: candidate.backdropPath,\n      backdropUrl: candidate.backdropPath\n        ? `https://image.tmdb.org/t/p/w1280${candidate.backdropPath}`\n        : null,\n\n      originalLanguage: candidate.originalLanguage,\n      genreIds: candidate.genreIds,\n\n      voteAverage: candidate.voteAverage,\n      voteCount: candidate.voteCount,\n      popularity: candidate.popularity,\n\n      adult: candidate.adult\n    }\n  : null;\n\n// Prepare consolidated trailer object\nconst trailer = {\n  trailerFound: Boolean(selectedTrailer),\n  selectedTrailer: selectedTrailer\n    ? {\n        name: selectedTrailer.name,\n        key: selectedTrailer.key,\n        url: selectedTrailer.url,\n        site: selectedTrailer.site,\n        type: selectedTrailer.type,\n        official: selectedTrailer.official,\n        publishedAt: selectedTrailer.publishedAt\n      }\n    : null\n};\n\n// Final accumulated payload\nreturn [\n  {\n    json: {\n      attempt: true,\n\n      payload: {\n        request,\n\n        telegram: {\n          chatId: request?.chatId ?? null,\n          userId: request?.userId ?? null,\n          messageId: request?.messageId ?? null,\n          updateId: request?.updateId ?? null\n        },\n\n        movie,\n\n        trailer,\n\n        search: searchData\n          ? {\n              requestedTitle: searchData.requestedTitle,\n              mediaType: searchData.mediaType,\n              matchType: searchData.matchType,\n              totalResults: searchData.totalResults\n            }\n          : null,\n\n        source\n      },\n\n      error: null\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2480,
+        128
+      ],
+      "id": "2c734097-9196-4156-8693-787057619dda",
+      "name": "Accumulate Movie Info Data"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1824,
+        368
+      ],
+      "id": "0f037d8a-d7e5-4af8-ac1e-a9d9f6a6307c",
+      "name": "Wait",
+      "webhookId": "af7b975d-d197-447c-8e57-c43d1081977e"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2512,
+        368
+      ],
+      "id": "6128676f-991d-4731-bdc3-6d5326b39556",
+      "name": "Wait1",
+      "webhookId": "9339ecbd-52eb-4be3-ad1d-3e0c83283f8c"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        2736,
+        368
+      ],
+      "id": "17046226-207a-4b4f-8ad6-07afbda728f7",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3520,
+        384
+      ],
+      "id": "026d4e4f-e282-4c49-8255-a70cc492efb7",
+      "name": "Wait2",
+      "webhookId": "8c6b1b5e-eb94-4f56-9437-4c5c703760c8"
+    },
+    {
+      "parameters": {
+        "url": "https://tmdb-proxy.ajeyamreesh1919.workers.dev/3/search/tv",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "query",
+              "value": "={{ $json.payload.request.title }}"
+            },
+            {
+              "name": "language",
+              "value": "en-US"
+            },
+            {
+              "name": "page",
+              "value": "1"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 15000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1312,
+        368
+      ],
+      "id": "facb879a-7cff-4858-a651-39e0e9379e92",
+      "name": "Search TMDB TV Shows",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "exh51pKCEA5rwo6m",
+          "name": "TMDB API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\n\nconst prepared = $(\"Validate & Prepare Movie Info Request\").first().json;\n\nconst request = prepared.payload?.request;\n\nif (!request?.title) {\n  return [{\n    json: {\n      attempt: false,\n      payload: null,\n      error: {\n        code: \"SERIES_REQUEST_CONTEXT_MISSING\",\n        message: \"The original series request could not be retrieved.\"\n      }\n    }\n  }];\n}\n\nconst results = Array.isArray(response.results)\n  ? response.results\n  : [];\n\nconst normalize = value =>\n  String(value ?? \"\")\n    .normalize(\"NFD\")\n    .replace(/[\\u0300-\\u036f]/g, \"\")\n    .toLowerCase()\n    .replace(/[^a-z0-9]+/g, \" \")\n    .trim();\n\nconst requestedTitle = normalize(request.title);\n\n// Prefer exact display-name matches.\nlet matches = results.filter(\n  item => normalize(item.name) === requestedTitle\n);\n\nlet matchType = \"normalized_exact_name\";\n\n// If no display-name match exists, check original names.\nif (!matches.length) {\n  matches = results.filter(\n    item => normalize(item.original_name) === requestedTitle\n  );\n\n  matchType = \"normalized_exact_original_name\";\n}\n\nif (!matches.length) {\n  return [{\n    json: {\n      attempt: false,\n      payload: null,\n      error: {\n        code: \"SERIES_EXACT_MATCH_NOT_FOUND\",\n        message: `No exact series match found for \"${request.title}\".`,\n        issues: results.slice(0, 5).map(item => ({\n          title: item.name,\n          originalTitle: item.original_name,\n          tmdbId: item.id\n        }))\n      }\n    }\n  }];\n}\n\n// If multiple exact matches exist, prefer the most established result.\nmatches.sort((a, b) =>\n  (b.vote_count ?? 0) - (a.vote_count ?? 0) ||\n  (b.popularity ?? 0) - (a.popularity ?? 0)\n);\n\nconst selected = matches[0];\n\nconst selectedCandidate = {\n  tmdbId: selected.id,\n  tmdbMediaType: \"tv\",\n  title: selected.name,\n  originalTitle: selected.original_name,\n  firstAirDate: selected.first_air_date || null,\n  firstAirYear: selected.first_air_date\n    ? Number(selected.first_air_date.slice(0, 4))\n    : null,\n  overview: selected.overview || null,\n  posterPath: selected.poster_path || null,\n  backdropPath: selected.backdrop_path || null,\n  originalLanguage: selected.original_language || null,\n  originCountries: selected.origin_country || [],\n  genreIds: selected.genre_ids || [],\n  voteAverage: selected.vote_average ?? null,\n  voteCount: selected.vote_count ?? 0,\n  popularity: selected.popularity ?? 0,\n  adult: selected.adult ?? false\n};\n\nreturn [{\n  json: {\n    attempt: true,\n    payload: {\n      request,\n      source: prepared.payload.source ?? null,\n      seriesSearch: {\n        requestedTitle: request.title,\n        mediaType: \"tv\",\n        matchType,\n        totalResults: response.total_results ?? results.length,\n        selectedCandidate\n      }\n    },\n    error: null\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1584,
+        368
+      ],
+      "id": "14efe3bd-0c0e-409c-be85-122735ae148f",
+      "name": "Validate & Select Series"
+    },
+    {
+      "parameters": {
+        "url": "=https://tmdb-proxy.ajeyamreesh1919.workers.dev/3/tv/{{ $json.payload.seriesSearch.selectedCandidate.tmdbId }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "language",
+              "value": "en-US"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 15000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2064,
+        368
+      ],
+      "id": "007063e5-baed-449a-ba3a-58d01e0d5fcd",
+      "name": "Get TV Show Details",
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "exh51pKCEA5rwo6m",
+          "name": "TMDB API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst detailsInput = $input.first().json;\n\n// Supports either a direct TMDB response or a response\n// stored using the HTTP Request \"Put Output in Field\" option.\nconst details =\n  detailsInput.tmdbSeriesDetails ?? detailsInput;\n\n// Retrieve the previously validated series selection.\nconst selectedNode = $(\"Validate & Select Series\").first().json;\n\nconst request = selectedNode.payload?.request;\nconst source = selectedNode.payload?.source ?? null;\nconst searchData = selectedNode.payload?.seriesSearch;\n\nif (!request || !searchData?.selectedCandidate) {\n  throw new Error(\"Validated series request or selection is missing.\");\n}\n\nif (!details.id || !Array.isArray(details.seasons)) {\n  throw new Error(\"TMDB series details or seasons array is missing.\");\n}\n\nconst imageBase = \"https://image.tmdb.org/t/p/\";\n\nconst series = {\n  tmdbId: details.id,\n  mediaType: \"tv\",\n  title: details.name,\n  originalTitle: details.original_name,\n\n  overview: details.overview || null,\n\n  firstAirDate: details.first_air_date || null,\n  lastAirDate: details.last_air_date || null,\n\n  posterPath: details.poster_path || null,\n  posterUrl: details.poster_path\n    ? `${imageBase}w500${details.poster_path}`\n    : null,\n\n  backdropPath: details.backdrop_path || null,\n  backdropUrl: details.backdrop_path\n    ? `${imageBase}w1280${details.backdrop_path}`\n    : null,\n\n  originalLanguage: details.original_language || null,\n  spokenLanguages: details.spoken_languages || [],\n  originCountries: details.origin_country || [],\n  genres: details.genres || [],\n\n  status: details.status || null,\n  type: details.type || null,\n  tagline: details.tagline || null,\n  homepage: details.homepage || null,\n\n  numberOfSeasons: details.number_of_seasons ?? null,\n  numberOfEpisodes: details.number_of_episodes ?? null,\n\n  voteAverage: details.vote_average ?? null,\n  voteCount: details.vote_count ?? 0,\n  popularity: details.popularity ?? 0,\n\n  createdBy: (details.created_by || []).map(person => ({\n    id: person.id,\n    name: person.name,\n    profilePath: person.profile_path || null\n  })),\n\n  networks: (details.networks || []).map(network => ({\n    id: network.id,\n    name: network.name,\n    logoPath: network.logo_path || null\n  }))\n};\n\n// Exclude Specials (season 0).\nconst regularSeasons = details.seasons\n  .filter(season => Number.isInteger(season.season_number) &&\n    season.season_number > 0)\n  .sort((a, b) => a.season_number - b.season_number);\n\nif (!regularSeasons.length) {\n  throw new Error(\"No regular seasons found for this series.\");\n}\n\n// Create one item per season.\nreturn regularSeasons.map(season => ({\n  json: {\n    attempt: true,\n\n    payload: {\n      request,\n      source,\n\n      series,\n\n      season: {\n        tmdbSeasonId: season.id,\n        seasonNumber: season.season_number,\n        name: season.name,\n\n        airDate: season.air_date || null,\n        episodeCount: season.episode_count ?? null,\n\n        overview: season.overview || null,\n\n        posterPath: season.poster_path || null,\n        posterUrl: season.poster_path\n          ? `${imageBase}w500${season.poster_path}`\n          : null,\n\n        voteAverage: season.vote_average ?? null\n      }\n    },\n\n    error: null\n  }\n}));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2288,
+        368
+      ],
+      "id": "150e19b2-2ecb-43e6-a55e-e0ed97faaccd",
+      "name": "Prepare Season Requests"
+    },
+    {
+      "parameters": {
+        "url": "=https://tmdb-proxy.ajeyamreesh1919.workers.dev/3/tv/{{ $json.payload.series.tmdbId }}/season/{{ $json.payload.season.seasonNumber }}/videos",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "language",
+              "value": "en-US"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 15000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3056,
+        384
+      ],
+      "id": "88b30443-57e3-40ce-a989-2cf79c546faf",
+      "name": "Get Season Videos",
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "exh51pKCEA5rwo6m",
+          "name": "TMDB API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst videoResponse = $input.item.json;\n\n// Retrieve the current season item from the loop.\n// This preserves the correct series, season and Telegram context.\nconst original = $(\"Loop Over Items\").item.json;\n\nif (!original?.payload?.request ||\n    !original?.payload?.series ||\n    !original?.payload?.season) {\n  throw new Error(\"Original series or season context is missing.\");\n}\n\nconst payload = original.payload;\nconst season = payload.season;\nconst series = payload.series;\n\nconst results = Array.isArray(videoResponse.results)\n  ? videoResponse.results\n  : [];\n\n// Validate that the video response belongs to this season.\nif (\n  videoResponse.id != null &&\n  season.tmdbSeasonId != null &&\n  Number(videoResponse.id) !== Number(season.tmdbSeasonId)\n) {\n  throw new Error(\n    `Season video mismatch: expected ${season.tmdbSeasonId}, ` +\n    `received ${videoResponse.id}.`\n  );\n}\n\n// Normalize YouTube video records.\nconst youtubeVideos = results\n  .filter(video =>\n    video.site === \"YouTube\" &&\n    video.key\n  )\n  .map(video => ({\n    name: video.name || null,\n    key: video.key,\n    url: `https://www.youtube.com/watch?v=${video.key}`,\n    site: video.site,\n    type: video.type || null,\n    official: video.official ?? false,\n    language: video.iso_639_1 || null,\n    country: video.iso_3166_1 || null,\n    size: video.size ?? null,\n    publishedAt: video.published_at || null\n  }));\n\n// Find actual trailers only.\n// Featurettes, recaps, clips and teasers are not trailers.\nconst trailerCandidates = youtubeVideos\n  .filter(video =>\n    String(video.type || \"\").toLowerCase() === \"trailer\"\n  )\n  .sort((a, b) => {\n    const score = video =>\n      (video.official ? 1000 : 0) +\n      (/official trailer/i.test(video.name || \"\") ? 200 : 0) +\n      (video.language === \"en\" ? 50 : 0);\n\n    return score(b) - score(a);\n  });\n\nconst selectedTrailer = trailerCandidates[0] || null;\n\n// Keep non-trailer videos separately.\n// They may be useful later, but are never labelled as trailers.\nconst relatedVideos = youtubeVideos.filter(\n  video => String(video.type || \"\").toLowerCase() !== \"trailer\"\n);\n\n// Build the current season's video data.\nconst seasonVideos = {\n  seasonTmdbId: videoResponse.id ?? season.tmdbSeasonId,\n  totalVideos: results.length,\n  youtubeVideoCount: youtubeVideos.length,\n\n  trailerFound: Boolean(selectedTrailer),\n  trailerCount: trailerCandidates.length,\n\n  selectedTrailer,\n  trailerCandidates,\n  relatedVideos\n};\n\n// Return the original context with season videos attached.\nreturn {\n  json: {\n    attempt: original.attempt !== false,\n\n    payload: {\n      ...payload,\n      seasonVideos\n    },\n\n    error: original.error ?? null\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3296,
+        384
+      ],
+      "id": "d71b923b-6998-4f52-b31e-7ec7b0020cd1",
+      "name": "Merge Season Video Data"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst items = $input.all().map(item => item.json);\n\nif (!items.length) {\n  throw new Error(\"No completed season items received from Loop Over Items.\");\n}\n\n// Use the first item as the common series/request context.\nconst firstPayload = items[0].payload;\n\nif (\n  !firstPayload?.request ||\n  !firstPayload?.series ||\n  !firstPayload?.season\n) {\n  throw new Error(\"Required series or request context is missing.\");\n}\n\nconst request = firstPayload.request;\nconst source = firstPayload.source ?? null;\nconst series = firstPayload.series;\n\nconst seriesId = series.tmdbId;\nconst updateId = request.updateId;\nconst chatId = request.chatId;\n\nconst seasons = [];\nconst seenSeasonNumbers = new Set();\n\n// Validate and collect every completed season.\nfor (let index = 0; index < items.length; index++) {\n  const item = items[index];\n\n  if (item.attempt === false || !item.payload) {\n    throw new Error(`Invalid season result at item ${index}.`);\n  }\n\n  const payload = item.payload;\n\n  if (\n    !payload.series ||\n    !payload.season ||\n    !payload.request\n  ) {\n    throw new Error(`Incomplete season payload at item ${index}.`);\n  }\n\n  // Prevent mixing different series.\n  if (Number(payload.series.tmdbId) !== Number(seriesId)) {\n    throw new Error(\"Multiple series detected in the same aggregation.\");\n  }\n\n  // Prevent mixing separate Telegram requests.\n  if (\n    String(payload.request.updateId) !== String(updateId) ||\n    String(payload.request.chatId) !== String(chatId)\n  ) {\n    throw new Error(\"Multiple Telegram requests detected in aggregation.\");\n  }\n\n  const season = payload.season;\n  const seasonNumber = Number(season.seasonNumber);\n\n  if (!Number.isInteger(seasonNumber) || seasonNumber <= 0) {\n    throw new Error(`Invalid season number at item ${index}.`);\n  }\n\n  if (seenSeasonNumbers.has(seasonNumber)) {\n    throw new Error(`Duplicate season number: ${seasonNumber}.`);\n  }\n\n  seenSeasonNumbers.add(seasonNumber);\n\n  const videos = payload.seasonVideos ?? {\n    seasonTmdbId: season.tmdbSeasonId,\n    totalVideos: 0,\n    youtubeVideoCount: 0,\n    trailerFound: false,\n    trailerCount: 0,\n    selectedTrailer: null,\n    trailerCandidates: [],\n    relatedVideos: []\n  };\n\n  // Confirm that the video data belongs to this season.\n  if (\n    videos.seasonTmdbId != null &&\n    season.tmdbSeasonId != null &&\n    Number(videos.seasonTmdbId) !== Number(season.tmdbSeasonId)\n  ) {\n    throw new Error(\n      `Video data does not match Season ${seasonNumber}.`\n    );\n  }\n\n  // Preserve season metadata and its own video collection.\n  seasons.push({\n    ...season,\n    videos\n  });\n}\n\n// Keep seasons in chronological order.\nseasons.sort((a, b) => a.seasonNumber - b.seasonNumber);\n\nconst seasonsWithTrailers = seasons\n  .filter(season => season.videos.trailerFound)\n  .map(season => season.seasonNumber);\n\nconst seasonsWithoutTrailers = seasons\n  .filter(season => !season.videos.trailerFound)\n  .map(season => season.seasonNumber);\n\nconst totalEpisodes = seasons.reduce(\n  (total, season) => total + (Number(season.episodeCount) || 0),\n  0\n);\n\n// Final consolidated series payload.\nreturn [\n  {\n    json: {\n      attempt: true,\n\n      payload: {\n        request,\n        source,\n        series,\n\n        seriesData: {\n          tmdbId: series.tmdbId,\n          title: series.title,\n          totalSeasons: series.numberOfSeasons ?? null,\n          totalEpisodes: series.numberOfEpisodes ?? null\n        },\n\n        seasons,\n\n        seasonProcessing: {\n          seasonsRetrieved: seasons.length,\n          episodesAcrossRetrievedSeasons: totalEpisodes,\n          seasonsWithTrailers,\n          seasonsWithoutTrailers,\n          seasonsWithTrailersCount: seasonsWithTrailers.length,\n          seasonsWithoutTrailersCount: seasonsWithoutTrailers.length,\n          allRetrievedSeasonsProcessed:\n  Number.isFinite(Number(series.numberOfSeasons))\n    ? seasons.length === Number(series.numberOfSeasons)\n    : false\n        }\n      },\n\n      error: null\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3280,
+        208
+      ],
+      "id": "5f92ad7c-1ee4-4ac5-8c4c-be89e97a7f2e",
+      "name": "Accumulate Complete Series"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst input = $input.first().json;\nconst payload = input.payload;\n\nif (!payload?.request || !payload?.series) {\n  throw new Error(\"Series request or metadata is missing.\");\n}\n\nif (!Array.isArray(payload.seasons) || !payload.seasons.length) {\n  throw new Error(\"No season data available for the Telegram card.\");\n}\n\nconst series = payload.series;\n\nconst seasons = payload.seasons\n  .map(season => {\n    const videos = season.videos ?? {};\n    const trailer = videos.selectedTrailer ?? null;\n\n    // Only use the selected actual trailer.\n    const trailerAvailable = Boolean(\n      videos.trailerFound &&\n      trailer?.url\n    );\n\n    return {\n      seasonNumber: season.seasonNumber,\n      name: season.name || `Season ${season.seasonNumber}`,\n\n      airDate: season.airDate ?? null,\n      episodeCount: season.episodeCount ?? null,\n\n      // Season story / overview\n      story: season.overview || \"Season story unavailable.\",\n\n      posterUrl: season.posterUrl ?? null,\n      rating: season.voteAverage ?? null,\n\n      video: {\n        available: trailerAvailable,\n        type: trailerAvailable ? \"Trailer\" : null,\n\n        title: trailerAvailable\n          ? trailer.name\n          : null,\n\n        url: trailerAvailable\n          ? trailer.url\n          : null,\n\n        displayText: trailerAvailable\n          ? \"Watch Trailer\"\n          : (\n              (videos.youtubeVideoCount ?? 0) > 0\n                ? \"No trailer available\"\n                : \"No videos available\"\n            )\n      }\n    };\n  })\n  .sort((a, b) => a.seasonNumber - b.seasonNumber);\n\n// Prepare the series-level card data.\nconst telegramCard = {\n  mediaType: \"tv\",\n\n  series: {\n    tmdbId: series.tmdbId,\n    title: series.title,\n    originalTitle: series.originalTitle,\n\n    overview: series.overview,\n    tagline: series.tagline ?? null,\n\n    firstAirDate: series.firstAirDate,\n    lastAirDate: series.lastAirDate,\n\n    posterUrl: series.posterUrl,\n    backdropUrl: series.backdropUrl,\n\n    genres: (series.genres ?? []).map(genre => genre.name),\n\n    originalLanguage: series.originalLanguage,\n    spokenLanguages: series.spokenLanguages ?? [],\n    originCountries: series.originCountries ?? [],\n\n    status: series.status,\n    totalSeasons: series.numberOfSeasons,\n    totalEpisodes: series.numberOfEpisodes,\n\n    rating: series.voteAverage,\n    voteCount: series.voteCount,\n\n    createdBy: series.createdBy ?? [],\n    networks: series.networks ?? [],\n    homepage: series.homepage ?? null\n  },\n\n  seasonSections: seasons,\n\n  summary: {\n    seasonsPrepared: seasons.length,\n    seasonsWithTrailer: seasons.filter(\n      season => season.video.available\n    ).length,\n\n    seasonsWithoutTrailer: seasons.filter(\n      season => !season.video.available\n    ).length\n  }\n};\n\nreturn [\n  {\n    json: {\n      attempt: true,\n\n      payload: {\n        request: payload.request,\n        source: payload.source ?? null,\n\n        telegram: {\n          chatId: payload.request.chatId,\n          userId: payload.request.userId,\n          messageId: payload.request.messageId,\n          updateId: payload.request.updateId\n        },\n\n        telegramCard\n      },\n\n      error: null\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3536,
+        208
+      ],
+      "id": "ba701b38-fc9d-44ea-854b-90cbf08fde16",
+      "name": "Prepare Telegram Series Card Data"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "yxeNqHHLmXQAVuVe",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/yxeNqHHLmXQAVuVe",
+          "cachedResultName": "TG-MOV-02 — Movie sending telegram w/f"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "attempt": "={{ $json.attempt }}",
+            "payload": "={{ $json.payload }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "attempt",
+              "displayName": "attempt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "payload",
+              "displayName": "payload",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        2832,
+        128
+      ],
+      "id": "0fcfbebe-cf04-4004-b478-139e48893cb0",
+      "name": "Movie sending telegram w/f"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nfunction fail(code, message, issues = []) {\n  return [{\n    json: {\n      attempt: false,\n      payload: null,\n      error: {\n        code,\n        message,\n        issueCount: issues.length,\n        issues\n      }\n    }\n  }];\n}\n\n// 1. Validate HTTP response count\nif (items.length !== 1) {\n  return fail(\n    \"MOVIE_SEARCH_RESPONSE_COUNT_INVALID\",\n    `Expected one TMDB response but received ${items.length}.`\n  );\n}\n\nconst response = items[0].json;\n\n// 2. Validate TMDB response\nif (\n  !response ||\n  !Array.isArray(response.results)\n) {\n  return fail(\n    \"MOVIE_SEARCH_RESPONSE_INVALID\",\n    \"TMDB returned an invalid movie search response.\"\n  );\n}\n\n// 3. Retrieve the original validated request\nlet previous;\n\ntry {\n  previous = $(\n    \"Validate & Prepare Movie Info Request\"\n  ).first().json;\n} catch (error) {\n  return fail(\n    \"MOVIE_REQUEST_CONTEXT_UNAVAILABLE\",\n    \"Could not retrieve the original validated movie request.\"\n  );\n}\n\nif (\n  previous.attempt !== true ||\n  !previous.payload?.request\n) {\n  return fail(\n    \"MOVIE_REQUEST_CONTEXT_INVALID\",\n    \"The original movie request is invalid or unavailable.\"\n  );\n}\n\nconst request = previous.payload.request;\n\n// 4. Validate requested title and media type\nconst requestedTitle =\n  typeof request.title === \"string\"\n    ? request.title.trim()\n    : \"\";\n\nif (!requestedTitle) {\n  return fail(\n    \"MOVIE_REQUEST_TITLE_MISSING\",\n    \"The requested movie title is missing.\"\n  );\n}\n\nif (request.mediaType !== \"movie\") {\n  return fail(\n    \"MOVIE_SEARCH_MEDIA_TYPE_INVALID\",\n    \"This search route only accepts movie requests.\"\n  );\n}\n\n// 5. Normalize titles for comparison\nfunction normalizeTitle(value) {\n  return String(value ?? \"\")\n    .normalize(\"NFD\")\n    .replace(/[\\u0300-\\u036f]/g, \"\")\n    .toLowerCase()\n    .replace(/[^a-z0-9]+/g, \" \")\n    .trim()\n    .replace(/^(the|a|an)\\s+/, \"\");\n}\n\n// 6. Validate candidate records\nconst validCandidates = response.results.filter(candidate =>\n  candidate &&\n  Number.isSafeInteger(candidate.id) &&\n  candidate.id > 0 &&\n  typeof candidate.title === \"string\" &&\n  candidate.title.trim() !== \"\"\n);\n\nif (validCandidates.length === 0) {\n  return fail(\n    \"MOVIE_SEARCH_NO_VALID_CANDIDATES\",\n    \"TMDB did not return any valid movie candidates.\"\n  );\n}\n\n// 7. Find exact normalized title matches\nconst normalizedRequestedTitle =\n  normalizeTitle(requestedTitle);\n\nconst exactMatches = validCandidates.filter(candidate =>\n  normalizeTitle(candidate.title) === normalizedRequestedTitle\n);\n\nif (exactMatches.length === 0) {\n  return fail(\n    \"MOVIE_TITLE_MATCH_NOT_FOUND\",\n    \"No exact title match was found in the TMDB search results.\",\n    validCandidates.slice(0, 5).map(candidate => ({\n      tmdbId: candidate.id,\n      title: candidate.title,\n      releaseDate: candidate.release_date || null\n    }))\n  );\n}\n\n// 8. If duplicate exact titles exist, prefer the\n// candidate with the strongest vote count and popularity.\nexactMatches.sort((a, b) =>\n  (Number(b.vote_count) || 0) -\n    (Number(a.vote_count) || 0) ||\n  (Number(b.popularity) || 0) -\n    (Number(a.popularity) || 0)\n);\n\nconst selected = exactMatches[0];\n\n// 9. Prepare selected candidate\nconst selectedCandidate = {\n  tmdbId: selected.id,\n  tmdbMediaType: \"movie\",\n  title: selected.title,\n  originalTitle: selected.original_title || null,\n  releaseDate: selected.release_date || null,\n  releaseYear: selected.release_date\n    ? Number(selected.release_date.slice(0, 4))\n    : null,\n  overview: selected.overview || \"\",\n  posterPath: selected.poster_path || null,\n  backdropPath: selected.backdrop_path || null,\n  originalLanguage: selected.original_language || null,\n  genreIds: Array.isArray(selected.genre_ids)\n    ? selected.genre_ids\n    : [],\n  voteAverage: Number(selected.vote_average) || 0,\n  voteCount: Number(selected.vote_count) || 0,\n  popularity: Number(selected.popularity) || 0,\n  adult: selected.adult === true\n};\n\n// 10. Return normalized search result\nreturn [{\n  json: {\n    attempt: true,\n    payload: {\n      request,\n\n      movieInfoSearch: {\n        requestedTitle,\n        mediaType: \"movie\",\n        matchType: \"normalized_exact\",\n        totalResults: response.total_results ?? null,\n        selectedCandidate\n      }\n    },\n    error: null\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1552,
+        128
+      ],
+      "id": "b3329430-3861-4d4b-bda4-05bb57b356cf",
+      "name": "Validate Selected Movie"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1776,
+        128
+      ],
+      "id": "897ffaf5-feeb-4527-a2d2-c8009ff46c88",
+      "name": "Wait3",
+      "webhookId": "a2c37920-eb3a-401b-b66c-76192790b6cd"
+    },
+    {
+      "parameters": {
+        "url": "https://tmdb-proxy.ajeyamreesh1919.workers.dev/3/search/movie",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "query",
+              "value": "={{ $json.payload.request.title }}"
+            },
+            {
+              "name": "language",
+              "value": "en-US"
+            },
+            {
+              "name": "page",
+              "value": "1"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 15000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1328,
+        128
+      ],
+      "id": "8c6c0d91-3aff-460e-982e-dc07d5eaeeb4",
+      "name": "Search Movie Request",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "exh51pKCEA5rwo6m",
+          "name": "TMDB API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "n4bv0drl4sRpEe4M",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/n4bv0drl4sRpEe4M",
+          "cachedResultName": "All Error Handler"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "attempt",
+              "displayName": "attempt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "payload",
+              "displayName": "payload",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1312,
+        656
+      ],
+      "id": "66b038e3-e17a-4d40-a668-33c1ab9e0ddf",
+      "name": "Call 'All Error Handler'"
+    },
+    {
+      "parameters": {
+        "operation": "sendPhoto",
+        "chatId": "={{ $json.payload.request.chatId }}",
+        "file": "={{ $json.payload.telegramCard.series.posterUrl }}",
+        "additionalFields": {
+          "caption": "=={{ (() => {\n  const card = $json.payload?.telegramCard;\n  if (!card?.series) return \"⚠️ Series information unavailable.\";\n\n  const s = card.series;\n  const seasons = card.seasonSections || [];\n\n  const esc = v => String(v ?? \"\").replace(\n    /[&<>\"]/g,\n    c => ({ \"&\": \"&amp;\", \"<\": \"&lt;\", \">\": \"&gt;\", '\"': \"&quot;\" })[c]\n  );\n\n  const date = v => {\n    if (!v) return \"Unknown\";\n    const m = String(v).match(/^(\\d{4})-(\\d{2})-(\\d{2})/);\n    if (!m) return esc(v);\n    const months = [\"Jan\",\"Feb\",\"Mar\",\"Apr\",\"May\",\"Jun\",\"Jul\",\"Aug\",\"Sep\",\"Oct\",\"Nov\",\"Dec\"];\n    return `${Number(m[3])} ${months[Number(m[2])-1]} ${m[1]}`;\n  };\n\n  const rating = v =>\n    v != null && v !== \"\" && Number.isFinite(Number(v))\n      ? Number(v).toFixed(1) + \"/10\"\n      : \"N/A\";\n\n  const year = v => v ? String(v).slice(0, 4) : \"\";\n\n  const short = (v, n) => {\n    const t = String(v || \"Story unavailable.\").trim();\n    return t.length > n ? t.slice(0, n).trimEnd() + \"…\" : t;\n  };\n\n  const safeLink = (url, label) =>\n    /^https?:\\/\\//i.test(String(url || \"\"))\n      ? `<a href=\"${esc(url)}\">${esc(label)}</a>`\n      : \"\";\n\n  const build = (overviewLimit, storyLimit) => {\n    const lines = [\n      `🎬 <b>${esc(s.title)}</b>`,\n      `⭐ ${esc(rating(s.rating))}  ·  📅 ${esc(year(s.firstAirDate))}${s.lastAirDate && year(s.lastAirDate) !== year(s.firstAirDate) ? \"–\" + esc(year(s.lastAirDate)) : \"\"}`,\n      `🎭 ${esc((s.genres || []).join(\" • \"))}`,\n      `📺 ${esc(s.totalSeasons ?? seasons.length)} Seasons · ${esc(s.totalEpisodes ?? \"—\")} Episodes`,\n      \"\",\n      \"📖 <b>ABOUT THE SERIES</b>\",\n      esc(short(s.overview, overviewLimit)),\n      \"\",\n      \"📚 <b>SEASON GUIDE</b>\"\n    ];\n\n    for (const season of seasons) {\n      const video = season.video || {};\n      const number = season.seasonNumber;\n\n      const trailer = video.available && video.url\n        ? `🎬 ${safeLink(video.url, \"▶ Watch Season \" + number + \" Trailer\")}`\n        : \"🎬 <i>No videos available</i>\";\n\n      lines.push(\n        \"\",\n        `<b>━━ SEASON ${String(number).padStart(2, \"0\")} ━━</b>`,\n        `📅 ${esc(date(season.airDate))} · 🎞 ${esc(season.episodeCount ?? \"—\")} Episodes`,\n        `⭐ ${esc(rating(season.rating))}`,\n        \"<b>STORY</b>\",\n        esc(short(season.story, storyLimit)),\n        trailer\n      );\n    }\n\n    return lines.join(\"\\n\");\n  };\n\n  // Keep safely below Telegram's 1024-character caption limit.\n  let overviewLimit = 160;\n  let storyLimit = 65;\n  let message = build(overviewLimit, storyLimit);\n\n  while (message.length > 980 && storyLimit > 0) {\n    storyLimit = Math.max(0, storyLimit - 10);\n    overviewLimit = Math.max(0, overviewLimit - 10);\n    message = build(overviewLimit, storyLimit);\n  }\n\n  // For series with many seasons, preserve season headings\n  // and trailer availability while fitting the caption.\n  if (message.length > 980) {\n    const header = build(0, 0).split(\"\\n\");\n    // Rebuild compactly if necessary.\n    const compact = [\n      `🎬 <b>${esc(s.title)}</b>`,\n      `⭐ ${esc(rating(s.rating))} · 📅 ${esc(year(s.firstAirDate))}`,\n      `🎭 ${esc((s.genres || []).join(\" • \"))}`,\n      `📺 ${esc(s.totalSeasons ?? seasons.length)} Seasons · ${esc(s.totalEpisodes ?? \"—\")} Episodes`,\n      \"\",\n      \"📖 <b>ABOUT</b>\",\n      esc(short(s.overview, 70)),\n      \"\",\n      \"📚 <b>SEASON GUIDE</b>\"\n    ];\n\n    let output = compact.join(\"\\n\");\n    let omitted = 0;\n\n    for (const season of seasons) {\n      const video = season.video || {};\n      const block = [\n        \"\",\n        `<b>SEASON ${season.seasonNumber}</b> · ${esc(date(season.airDate))}`,\n        `⭐ ${esc(rating(season.rating))} · 🎞 ${esc(season.episodeCount ?? \"—\")} Episodes`,\n        esc(short(season.story, 30)),\n        video.available && video.url\n          ? `🎬 ${safeLink(video.url, \"Watch Trailer\")}`\n          : \"🎬 <i>No videos available</i>\"\n      ].join(\"\\n\");\n\n      if ((output + block).length <= 980) {\n        output += block;\n      } else {\n        omitted++;\n      }\n    }\n\n    if (omitted) {\n      output += `\\n\\n<i>${omitted} additional seasons omitted due to caption limit.</i>`;\n    }\n\n    message = output;\n  }\n\n  return message;\n})() }}\n",
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3808,
+        208
+      ],
+      "id": "4320443e-d7a2-45ea-bf35-4b385704c1a2",
+      "name": "Send a series info message",
+      "webhookId": "56fdab1a-f8ff-4841-8b75-756a05b2bcce",
+      "credentials": {
+        "telegramApi": {
+          "id": "PD3vVzLZTqmVPXf2",
+          "name": "Telegram Movie/Series Recommender Agent"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "When Executed by Another Workflow": [
+      {
+        "json": {
+          "attempt": true,
+          "payload": {
+            "schemaVersion": "1.0",
+            "receivedAtUtc": "2026-11-01T16:05:00.653Z",
+            "updateId": 48198948,
+            "updateType": "message",
+            "routeKey": "message",
+            "originalUpdate": {
+              "update_id": 48198948,
+              "message": {
+                "message_id": 10,
+                "from": {
+                  "id": 6616044941,
+                  "is_bot": false,
+                  "first_name": "Ajey",
+                  "language_code": "en"
+                },
+                "chat": {
+                  "id": 6616044941,
+                  "first_name": "Ajey",
+                  "type": "private"
+                },
+                "date": 1793549100,
+                "text": "GIVE ME INFO ABOUT MOVIE TRAIN TO BUSAN"
+              }
+            },
+            "user": {
+              "id": 6616044941,
+              "firstName": "Ajey",
+              "username": null,
+              "languageCode": "en",
+              "isBot": false
+            },
+            "chat": {
+              "id": 6616044941,
+              "type": "private",
+              "title": null,
+              "username": null
+            },
+            "message": {
+              "id": 10,
+              "date": 1793549100,
+              "text": "GIVE ME INFO ABOUT MOVIE TRAIN TO BUSAN",
+              "textTrimmed": "GIVE ME INFO ABOUT MOVIE TRAIN TO BUSAN",
+              "textSource": "text",
+              "isCommand": false
+            },
+            "command": null,
+            "callback": null,
+            "intent": "movie_series_question",
+            "intentConfidence": 0.98,
+            "dispatchKey": "movie_series_question",
+            "intentData": {
+              "requestMode": "exact_title",
+              "mediaType": "movie",
+              "title": "Train to Busan",
+              "referenceTitle": null,
+              "requestedCount": null,
+              "sortPreference": null,
+              "criteria": {
+                "genres": [],
+                "keywords": [],
+                "languages": [],
+                "originalLanguages": [],
+                "originCountries": [],
+                "inferredCriteria": [],
+                "industry": null,
+                "releaseYearMin": null,
+                "releaseYearMax": null,
+                "moods": [],
+                "excludeTitles": []
+              },
+              "action": null,
+              "question": "Give me info about the movie Train to Busan"
+            },
+            "clarification": {
+              "required": false,
+              "question": null
+            }
+          },
+          "error": null
+        }
+      }
+    ]
+  },
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Validate & Prepare Movie Info Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate & Prepare Movie Info Request": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Search Movie Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Search TMDB TV Shows",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call 'All Error Handler'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Movie Videos": {
+      "main": [
+        [
+          {
+            "node": "Select Official Trailer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select Official Trailer": {
+      "main": [
+        [
+          {
+            "node": "Accumulate Movie Info Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Get TV Show Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Accumulate Complete Series",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get Season Videos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait2": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search TMDB TV Shows": {
+      "main": [
+        [
+          {
+            "node": "Validate & Select Series",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate & Select Series": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get TV Show Details": {
+      "main": [
+        [
+          {
+            "node": "Prepare Season Requests",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Season Requests": {
+      "main": [
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Season Videos": {
+      "main": [
+        [
+          {
+            "node": "Merge Season Video Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Season Video Data": {
+      "main": [
+        [
+          {
+            "node": "Wait2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Accumulate Complete Series": {
+      "main": [
+        [
+          {
+            "node": "Prepare Telegram Series Card Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Telegram Series Card Data": {
+      "main": [
+        [
+          {
+            "node": "Send a series info message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Accumulate Movie Info Data": {
+      "main": [
+        [
+          {
+            "node": "Movie sending telegram w/f",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Selected Movie": {
+      "main": [
+        [
+          {
+            "node": "Wait3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait3": {
+      "main": [
+        [
+          {
+            "node": "Get Movie Videos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Movie Request": {
+      "main": [
+        [
+          {
+            "node": "Validate Selected Movie",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "ef0c70ea-f36d-4a46-9784-9a3a109f573d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a4743db3ca9dfc26ce75aec78cad7691da9a3c286209f2862dca589208a57c6b"
+  },
+  "nodeGroups": [],
+  "id": "jZ8qSrtBjsYfkDxW",
+  "tags": []
+}

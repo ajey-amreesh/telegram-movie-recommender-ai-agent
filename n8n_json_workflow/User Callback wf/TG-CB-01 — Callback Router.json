@@ -1,0 +1,440 @@
+{
+  "name": "TG-CB-01 — Callback Router",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "J0KvOG0meNJADwTA",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/J0KvOG0meNJADwTA",
+          "cachedResultName": "All Error Handler"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1392,
+        624
+      ],
+      "id": "104e52da-3cb9-4df4-a2b5-4daae8ee1c94",
+      "name": "Error Branch"
+    },
+    {
+      "parameters": {
+        "inputSource": "jsonExample",
+        "jsonExample": "{\n  \"attempt\":null,\n  \"payload\":{}\n}"
+      },
+      "id": "c055762a-8fe7-4141-a639-df2372f30060",
+      "typeVersion": 1.1,
+      "name": "Callback Router Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        256,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst items = $input.all();\n\nfunction fail(code, message, details = null) {\n  return [{\n    json: {\n      attempt: false,\n      payload: null,\n      error: {\n        code,\n        message,\n        details\n      }\n    }\n  }];\n}\n\nif (items.length !== 1) {\n  return fail(\n    \"CALLBACK_INPUT_COUNT_INVALID\",\n    `Expected one callback input but received ${items.length}.`\n  );\n}\n\nconst root = items[0].json;\n\nif (root.attempt !== true || !root.payload) {\n  return fail(\n    \"CALLBACK_INPUT_INVALID\",\n    \"A valid Telegram callback input is required.\",\n    root.error ?? null\n  );\n}\n\nconst source = root.payload;\nconst callback = source.callback ?? {};\nconst originalCallback =\n  source.originalUpdate?.callback_query ?? {};\n\nconst callbackData =\n  callback.data ?? originalCallback.data ?? null;\n\nconst callbackId =\n  callback.id ?? originalCallback.id ?? null;\n\nconst userId =\n  source.user?.id ??\n  originalCallback.from?.id ??\n  null;\n\nconst chatId =\n  source.chat?.id ??\n  originalCallback.message?.chat?.id ??\n  null;\n\nconst messageId =\n  source.message?.id ??\n  originalCallback.message?.message_id ??\n  null;\n\nconst chatInstance =\n  callback.chatInstance ??\n  originalCallback.chat_instance ??\n  null;\n\nif (\n  typeof callbackData !== \"string\" ||\n  !callbackData.trim()\n) {\n  return fail(\n    \"CALLBACK_DATA_MISSING\",\n    \"Telegram callback data is missing.\"\n  );\n}\n\nif (!callbackId || userId === null || chatId === null) {\n  return fail(\n    \"CALLBACK_CONTEXT_MISSING\",\n    \"Required Telegram callback identification fields are missing.\",\n    { callbackId, userId, chatId, messageId }\n  );\n}\n\nconst parts = callbackData.split(\":\");\nconst prefix = parts[0];\nconst action = parts[1];\n\nif (prefix === \"rec\" && action === \"next\") {\n  if (parts.length < 4) {\n    return fail(\n      \"NEXT_CALLBACK_FORMAT_INVALID\",\n      \"Next recommendation callback must contain a session ID and candidate order.\",\n      { callbackData }\n    );\n  }\n\n  const sessionId = parts.slice(2, -1).join(\":\");\n  const candidateOrder = Number(parts[parts.length - 1]);\n\n  if (\n    !sessionId ||\n    !Number.isSafeInteger(candidateOrder) ||\n    candidateOrder < 1\n  ) {\n    return fail(\n      \"NEXT_CALLBACK_VALUES_INVALID\",\n      \"The session ID or candidate order is invalid.\",\n      { callbackData }\n    );\n  }\n\n  return [{\n    json: {\n      attempt: true,\n      payload: {\n        callbackRouting: {\n          action: \"next_recommendation\",\n          sessionId,\n          candidateOrder\n        },\n        callbackContext: {\n          callbackId: String(callbackId),\n          userId: String(userId),\n          chatId: String(chatId),\n          messageId,\n          chatInstance,\n          callbackData\n        }\n      },\n      error: null\n    }\n  }];\n}\n\nif (prefix === \"wl\" && action === \"add\") {\n  if (parts.length !== 4) {\n    return fail(\n      \"WATCHLIST_CALLBACK_FORMAT_INVALID\",\n      \"Watchlist callback must contain a media type and TMDB ID.\",\n      { callbackData }\n    );\n  }\n\n  const mediaType = parts[2];\n  const tmdbId = Number(parts[3]);\n\n  if (\n    ![\"movie\", \"tv\"].includes(mediaType) ||\n    !Number.isSafeInteger(tmdbId) ||\n    tmdbId <= 0\n  ) {\n    return fail(\n      \"WATCHLIST_CALLBACK_VALUES_INVALID\",\n      \"The watchlist media type or TMDB ID is invalid.\",\n      { callbackData }\n    );\n  }\n\n  return [{\n    json: {\n      attempt: true,\n      payload: {\n        callbackRouting: {\n          action: \"add_to_watchlist\",\n          mediaType,\n          tmdbId\n        },\n        callbackContext: {\n          callbackId: String(callbackId),\n          userId: String(userId),\n          chatId: String(chatId),\n          messageId,\n          chatInstance,\n          callbackData\n        }\n      },\n      error: null\n    }\n  }];\n}\n\nreturn fail(\n  \"UNSUPPORTED_CALLBACK_ACTION\",\n  \"The Telegram callback action is not supported.\",\n  {\n    callbackData,\n    callbackId,\n    userId,\n    chatId,\n    messageId\n  }\n);\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        528,
+        336
+      ],
+      "id": "7c519a23-71cc-4d55-8d83-f9073887cae2",
+      "name": "Validate & Prep Callback Data"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.payload.callbackRouting.action }}",
+                    "rightValue": "next_recommendation",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "73c373a4-a2b3-4429-89d8-aebed542e776"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "c5b7b80e-8ee5-4761-a303-6db3353d117c",
+                    "leftValue": "={{ $json.payload.callbackRouting.action }}",
+                    "rightValue": "add_to_watchlist",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "1e918ffc-ea08-49a8-b914-83eecbcab0db",
+                    "leftValue": "={{ $json.attempt }}",
+                    "rightValue": false,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        848,
+        320
+      ],
+      "id": "0103985b-3f89-403e-b9e4-454394ed9a11",
+      "name": "Route User Clicked Callback Button"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "TpE1blqqDhINzMIb",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/TpE1blqqDhINzMIb",
+          "cachedResultName": "TG-REC-07 — Next Recommendation Handler"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "payload": "={{ $json.payload }}",
+            "attempt": "={{ $json.attempt }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "attempt",
+              "displayName": "attempt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "payload",
+              "displayName": "payload",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1376,
+        80
+      ],
+      "id": "7e6f0817-9809-403b-8378-6f5ec6c6ac50",
+      "name": "Next Recommendation Handler"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "miPe8iwNH2RJGe8f",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/miPe8iwNH2RJGe8f",
+          "cachedResultName": "TG-WL-01 — Add to Watchlist Handler"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "attempt": "={{ $('Callback Router Trigger').item.json.attempt }}",
+            "payload": "={{ $('Callback Router Trigger').item.json.payload }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "attempt",
+              "displayName": "attempt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "payload",
+              "displayName": "payload",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1376,
+        336
+      ],
+      "id": "1b7dce9e-8740-4786-8779-fee91d5fd800",
+      "name": "Add to Watchlist Handler"
+    }
+  ],
+  "pinData": {
+    "Callback Router Trigger": [
+      {
+        "json": {
+          "attempt": true,
+          "payload": {
+            "schemaVersion": "1.0",
+            "receivedAtUtc": "2026-11-28T13:39:25.535Z",
+            "updateId": 48198990,
+            "updateType": "callback_query",
+            "routeKey": "callback",
+            "originalUpdate": {
+              "update_id": 48198990,
+              "callback_query": {
+                "id": "745580542889386778",
+                "from": {
+                  "id": 6616044941,
+                  "is_bot": false,
+                  "first_name": "Ajey",
+                  "language_code": "en"
+                },
+                "message": {
+                  "message_id": 59,
+                  "from": {
+                    "id": 8567826051,
+                    "is_bot": true,
+                    "first_name": "Telegram Movie/Series Recommender AI Agent",
+                    "username": "top_movie_series_bot"
+                  },
+                  "chat": {
+                    "id": 6616044941,
+                    "first_name": "Ajey",
+                    "type": "private"
+                  },
+                  "date": 1795862209,
+                  "photo": [
+                    {
+                      "file_id": "AgACAgQAAxkDAAM7awquwcpRtdjRz1MvEKFgiYzJ_gwAAscPaxsKs81REX9ejNsluv8BAAMCAANzAAM9BA",
+                      "file_unique_id": "AQADxw9rGwqzzVF4",
+                      "file_size": 1452,
+                      "width": 60,
+                      "height": 90
+                    },
+                    {
+                      "file_id": "AgACAgQAAxkDAAM7awquwcpRtdjRz1MvEKFgiYzJ_gwAAscPaxsKs81REX9ejNsluv8BAAMCAANtAAM9BA",
+                      "file_unique_id": "AQADxw9rGwqzzVFy",
+                      "file_size": 23294,
+                      "width": 213,
+                      "height": 320
+                    },
+                    {
+                      "file_id": "AgACAgQAAxkDAAM7awquwcpRtdjRz1MvEKFgiYzJ_gwAAscPaxsKs81REX9ejNsluv8BAAMCAAN4AAM9BA",
+                      "file_unique_id": "AQADxw9rGwqzzVF9",
+                      "file_size": 104635,
+                      "width": 500,
+                      "height": 750
+                    }
+                  ],
+                  "caption": "Godzilla Minus Zero (2026)\n\n⭐ Rating: 7.8/10 (140 votes)\n\n🎭 Genres: Science Fiction, Horror, Action\n\n📅 Release date: 2026-11-03\n\n⏱ 135 minutes\n\n🌐 Language: Japanese, English\n\n🌍 Country: Japan\n\n💬 There is no third time. Everything ends here.\n\n📝 Story\n\nWar reduced Japan to zero, and Godzilla plunged it into minus. Two years have passed since then, and the country has faced agonizing struggles to achieve recovery and finally reclaim its daily life. Just as humanity managed to cling to a hard-won peace, a new threat strikes, crushing hope in an instant. There is no third time. Everything ends here.",
+                  "caption_entities": [
+                    {
+                      "offset": 0,
+                      "length": 26,
+                      "type": "bold"
+                    },
+                    {
+                      "offset": 200,
+                      "length": 45,
+                      "type": "italic"
+                    },
+                    {
+                      "offset": 250,
+                      "length": 5,
+                      "type": "bold"
+                    }
+                  ],
+                  "reply_markup": {
+                    "inline_keyboard": [
+                      [
+                        {
+                          "text": "▶ Watch Trailer",
+                          "url": "https://www.youtube.com/watch?v=pWJjYoqVSjQ"
+                        },
+                        {
+                          "text": "📺 Where to Watch",
+                          "url": "https://www.themoviedb.org/movie/1381071"
+                        },
+                        {
+                          "text": "IMDb",
+                          "url": "https://www.imdb.com/title/tt34384661/"
+                        },
+                        {
+                          "text": "➕ Add to Watchlist",
+                          "callback_data": "wl:add:movie:1381071"
+                        }
+                      ]
+                    ]
+                  }
+                },
+                "chat_instance": "1734389552113137425",
+                "data": "wl:add:movie:1381071"
+              }
+            },
+            "user": {
+              "id": 6616044941,
+              "firstName": "Ajey",
+              "username": null,
+              "languageCode": "en",
+              "isBot": false
+            },
+            "chat": {
+              "id": 6616044941,
+              "type": "private",
+              "title": null,
+              "username": null
+            },
+            "message": {
+              "id": 59,
+              "date": 1795862209
+            },
+            "callback": {
+              "id": "745580542889386778",
+              "data": "wl:add:movie:1381071",
+              "inlineMessageId": null,
+              "chatInstance": "1734389552113137425",
+              "messageId": 59
+            },
+            "command": null
+          }
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Callback Router Trigger": {
+      "main": [
+        [
+          {
+            "node": "Validate & Prep Callback Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate & Prep Callback Data": {
+      "main": [
+        [
+          {
+            "node": "Route User Clicked Callback Button",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route User Clicked Callback Button": {
+      "main": [
+        [
+          {
+            "node": "Next Recommendation Handler",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Add to Watchlist Handler",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error Branch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "22d44ce9-3117-44f5-8e87-783a526c0c5a",
+  "meta": {
+    "instanceId": "0ab4df882dce87d379d6f410aef03e25d5c19e51943d99c338a04e5f08bd0d16"
+  },
+  "nodeGroups": [],
+  "id": "3WVGbEvPSUx7vWjC",
+  "tags": []
+}

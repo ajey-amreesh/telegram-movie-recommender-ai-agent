@@ -1,0 +1,454 @@
+{
+  "name": "TG-CMD-01 — User Commands & Dashboard",
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "\nconst items = $input.all();\n\nfunction fail(code, message, details = null) {\n  return [{\n    json: {\n      attempt: false,\n      payload: null,\n      error: {\n        code,\n        message,\n        details\n      }\n    }\n  }];\n}\n\nif (items.length !== 1) {\n  return fail(\n    \"COMMAND_INPUT_COUNT_INVALID\",\n    `Expected one Telegram command input but received ${items.length}.`\n  );\n}\n\nconst root = items[0].json;\n\nif (root.attempt !== true || !root.payload) {\n  return fail(\n    \"COMMAND_INPUT_INVALID\",\n    \"A valid Telegram trigger payload is required.\"\n  );\n}\n\nconst source = root.payload;\n\n// Validate Telegram update.\nif (\n  source.updateType !== \"message\" ||\n  source.routeKey !== \"command\"\n) {\n  return fail(\n    \"COMMAND_UPDATE_TYPE_INVALID\",\n    \"Expected a Telegram command message.\"\n  );\n}\n\nconst command = source.command ?? {};\nconst message = source.message ?? {};\nconst user = source.user ?? {};\nconst chat = source.chat ?? {};\n\n// Extract command name.\nconst commandName = String(\n  command.name ?? \"\"\n).trim().toLowerCase().replace(/^\\//, \"\");\n\n// Supported commands.\nconst supportedCommands = [\n  \"start\",\n  \"help\",\n  \"hint\",\n  \"recommend\"\n];\n\nif (!commandName) {\n  return fail(\n    \"COMMAND_NAME_MISSING\",\n    \"Telegram command name is missing.\"\n  );\n}\n\n// Validate user and chat context.\nif (\n  user.id === null ||\n  user.id === undefined ||\n  chat.id === null ||\n  chat.id === undefined\n) {\n  return fail(\n    \"COMMAND_CONTEXT_MISSING\",\n    \"Telegram user ID or chat ID is missing.\"\n  );\n}\n\n// Preserve command arguments and original message.\nconst args = String(command.args ?? \"\").trim();\n\nconst originalText = String(\n  message.textTrimmed ??\n  message.text ??\n  \"\"\n).trim();\n\n// Resolve routing key.\nconst dispatchKey = supportedCommands.includes(commandName)\n  ? commandName\n  : \"unknown_command\";\n\nreturn [{\n  json: {\n    attempt: true,\n    payload: {\n      commandRequest: {\n        commandName,\n        dispatchKey,\n        args,\n        originalText\n      },\n      user: {\n        id: String(user.id),\n        firstName: user.firstName ?? null,\n        username: user.username ?? null,\n        languageCode: user.languageCode ?? null\n      },\n      chat: {\n        id: String(chat.id),\n        type: chat.type ?? null\n      },\n      message: {\n        id: message.id ?? null,\n        date: message.date ?? null\n      },\n      update: {\n        updateId: source.updateId ?? null,\n        receivedAtUtc: source.receivedAtUtc ?? null\n      }\n    },\n    error: null\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        288
+      ],
+      "id": "6724b463-cdf3-44df-94fa-a2c214de0cdb",
+      "name": "Validate & Prepare Command"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst items = $input.all();\n\nfunction fail(code, message) {\n  return [{\n    json: {\n      attempt: false,\n      payload: null,\n      error: { code, message }\n    }\n  }];\n}\n\nif (items.length !== 1) {\n  return fail(\n    \"HELP_INPUT_COUNT_INVALID\",\n    `Expected one input item but received ${items.length}.`\n  );\n}\n\nconst root = items[0].json;\nconst source = root.payload;\n\nif (\n  root.attempt !== true ||\n  !source ||\n  source.commandRequest?.dispatchKey !== \"help\"\n) {\n  return fail(\n    \"HELP_INPUT_INVALID\",\n    \"A validated /help command is required.\"\n  );\n}\n\nconst chatId = source.chat?.id;\n\nif (chatId === null || chatId === undefined) {\n  return fail(\n    \"HELP_CHAT_ID_MISSING\",\n    \"Telegram chat ID is required.\"\n  );\n}\n\nconst text = [\n  \"📖 <b>HELP &amp; USER GUIDE</b>\",\n  \"\",\n  \"Here's how to make the most of Movie &amp; Series Discovery.\",\n  \"\",\n  \"<b>🎬 1. Get Movie &amp; Series Recommendations</b>\",\n  \"\",\n  \"Describe what you're looking for. You can mention:\",\n  \"• Genres and subgenres\",\n  \"• Language or country\",\n  \"• Release year or period\",\n  \"• Mood and storytelling preferences\",\n  \"• Number of recommendations\",\n  \"• Movies or series you already enjoy\",\n  \"\",\n  \"<b>Example:</b>\",\n  \"<code>Recommend 5 dark psychological thrillers with unexpected endings.</code>\",\n  \"\",\n  \"<b>🔎 2. Explore Movie &amp; Series Information</b>\",\n  \"\",\n  \"Ask about a specific movie or series to explore its story, ratings, genres, release details, trailers and other available information.\",\n  \"\",\n  \"<b>Example:</b>\",\n  \"<code>Tell me about Interstellar.</code>\",\n  \"\",\n  \"<b>📚 3. Save Titles to Your Watchlist</b>\",\n  \"\",\n  \"When you receive a recommendation, use the <b>Add to Watchlist</b> button to save that title for later.\",\n  \"\",\n  \"<b>➡️ 4. Explore More Recommendations</b>\",\n  \"\",\n  \"Use the <b>Next Recommendation</b> button on a recommendation card to view another title from your current list.\",\n  \"\",\n  \"<b>⌨️ AVAILABLE COMMANDS</b>\",\n  \"\",\n  \"/start — View the welcome message and bot introduction.\",\n  \"\",\n  \"/help — View this usage guide.\",\n  \"\",\n  \"/hint — Explore example prompts and request ideas.\",\n  \"\",\n  \"/recommend — Start a movie or series recommendation request.\",\n  \"\",\n  \"<b>💡 Helpful Tips</b>\",\n  \"\",\n  \"• Be specific about the genres, mood and languages you prefer.\",\n  \"• Mention your favourite movies or series when asking for similar titles.\",\n  \"• You can write naturally. You don't need to follow a fixed format.\",\n  \"\",\n  \"💬 <i>Not sure what to ask? Use /hint for inspiration.</i>\"\n].join(\"\\n\");\n\nreturn [{\n  json: {\n    attempt: true,\n    payload: {\n      chatId,\n      text,\n      parseMode: \"HTML\"\n    },\n    error: null\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1056,
+        112
+      ],
+      "id": "a60f94cb-9528-4c0e-b518-f02fb6a1c303",
+      "name": "Prepare Help Response"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst items = $input.all();\n\nfunction fail(code, message, details = null) {\n  return [{\n    json: {\n      attempt: false,\n      payload: null,\n      error: {\n        code,\n        message,\n        details\n      }\n    }\n  }];\n}\n\nif (items.length !== 1) {\n  return fail(\n    \"START_INPUT_COUNT_INVALID\",\n    `Expected one input item but received ${items.length}.`\n  );\n}\n\nconst root = items[0].json;\nconst source = root.payload;\n\nif (\n  root.attempt !== true ||\n  !source ||\n  source.commandRequest?.dispatchKey !== \"start\"\n) {\n  return fail(\n    \"START_INPUT_INVALID\",\n    \"A validated /start command is required.\"\n  );\n}\n\nconst chatId = source.chat?.id;\n\nif (chatId === null || chatId === undefined) {\n  return fail(\n    \"START_CHAT_ID_MISSING\",\n    \"Telegram chat ID is required.\"\n  );\n}\n\nfunction escapeHtml(value) {\n  return String(value)\n    .replace(/&/g, \"&amp;\")\n    .replace(/</g, \"&lt;\")\n    .replace(/>/g, \"&gt;\")\n    .replace(/\"/g, \"&quot;\");\n}\n\nconst firstName = escapeHtml(\n  source.user?.firstName || \"there\"\n);\n\nconst text = [\n  `🎬 <b>Welcome to Movie &amp; Series Discovery, ${firstName}!</b>`,\n  \"\",\n  \"Your personal entertainment companion for finding your next favourite movie or series.\",\n  \"\",\n  \"<b>🍿 What can this bot do?</b>\",\n  \"\",\n  \"🎯 <b>Personalised Recommendations</b>\",\n  \"Discover movies and series based on your preferred genres, mood, language, release year and interests.\",\n  \"\",\n  \"🔎 <b>Movie &amp; Series Information</b>\",\n  \"Explore details about titles, including their story, ratings, genres, release information, trailers and more.\",\n  \"\",\n  \"📚 <b>Personal Watchlist</b>\",\n  \"Save movies and series you're interested in by using the Add to Watchlist button on a recommendation.\",\n  \"\",\n  \"➡️ <b>Explore More Recommendations</b>\",\n  \"Use the Next Recommendation button to discover more titles from your current recommendation list.\",\n  \"\",\n  \"<b>💬 How to get started</b>\",\n  \"\",\n  \"Just send a message describing what you want to watch. You can mention genres, languages, moods, favourite titles or even a particular type of story.\",\n  \"\",\n  \"<b>Try these examples:</b>\",\n  \"<code>Recommend 5 Korean thriller movies with unexpected twists.</code>\",\n  \"<code>Suggest emotional movies with beautiful storytelling.</code>\",\n  \"<code>Find sci-fi series similar to Dark.</code>\",\n  \"\",\n  \"━━━━━━━━━━━━━━━━━━\",\n  \"\",\n  \"<b>⌨️ AVAILABLE COMMANDS</b>\",\n  \"\",\n  \"/start — Open the welcome message and bot introduction.\",\n  \"\",\n  \"/help — Learn how to use the bot and explore its features.\",\n  \"\",\n  \"/hint — Explore example prompts for better recommendations.\",\n  \"\",\n  \"/recommend — Start a movie or series recommendation request.\",\n  \"\",\n  \"💬 You can also simply type what you're looking for. No command is required!\",\n  \"\",\n  \"✨ <i>Let's find something worth watching!</i>\"\n].join(\"\\n\");\n\nreturn [{\n  json: {\n    attempt: true,\n    payload: {\n      chatId,\n      text,\n      parseMode: \"HTML\"\n    },\n    error: null\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1056,
+        -96
+      ],
+      "id": "a77f24a2-412f-44d7-8f7a-f2d93dd7aee8",
+      "name": "Prepare Start Response"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst items = $input.all();\n\nfunction fail(code, message) {\n  return [{\n    json: {\n      attempt: false,\n      payload: null,\n      error: { code, message }\n    }\n  }];\n}\n\nif (items.length !== 1) {\n  return fail(\n    \"HINT_INPUT_COUNT_INVALID\",\n    `Expected one input item but received ${items.length}.`\n  );\n}\n\nconst root = items[0].json;\nconst source = root.payload;\n\nif (\n  root.attempt !== true ||\n  !source ||\n  source.commandRequest?.dispatchKey !== \"hint\"\n) {\n  return fail(\n    \"HINT_INPUT_INVALID\",\n    \"A validated /hint command is required.\"\n  );\n}\n\nconst chatId = source.chat?.id;\n\nif (chatId === null || chatId === undefined) {\n  return fail(\n    \"HINT_CHAT_ID_MISSING\",\n    \"Telegram chat ID is required.\"\n  );\n}\n\nconst text = [\n  \"💡 <b>PROMPT IDEAS &amp; EXAMPLES</b>\",\n  \"\",\n  \"Not sure what to watch? Try one of these prompts. Copy an example, send it to me, or customise it to match your taste.\",\n  \"\",\n  \"━━━━━━━━━━━━━━━━━━\",\n  \"\",\n  \"🎭 <b>BY GENRE</b>\",\n  \"\",\n  \"<b>Psychological Thrillers</b>\",\n  \"<code>Recommend 5 mind-bending psychological thrillers with unexpected plot twists.</code>\",\n  \"\",\n  \"<b>Science Fiction</b>\",\n  \"<code>Suggest intelligent sci-fi movies involving time travel, space and parallel universes.</code>\",\n  \"\",\n  \"<b>Crime &amp; Mystery</b>\",\n  \"<code>Find gripping crime mystery movies with clever investigations and shocking revelations.</code>\",\n  \"\",\n  \"━━━━━━━━━━━━━━━━━━\",\n  \"\",\n  \"🌙 <b>BY MOOD &amp; FEELING</b>\",\n  \"\",\n  \"<b>Emotional Stories</b>\",\n  \"<code>Recommend emotional movies with beautiful storytelling that stay in my mind long after watching.</code>\",\n  \"\",\n  \"<b>Dark &amp; Intense</b>\",\n  \"<code>Suggest dark and intense movies with unpredictable stories and atmospheric visuals.</code>\",\n  \"\",\n  \"<b>Feel-Good Movies</b>\",\n  \"<code>Find uplifting and comforting movies that are enjoyable to watch after a long day.</code>\",\n  \"\",\n  \"━━━━━━━━━━━━━━━━━━\",\n  \"\",\n  \"🌍 <b>BY LANGUAGE &amp; COUNTRY</b>\",\n  \"\",\n  \"<b>Korean Cinema</b>\",\n  \"<code>Recommend Korean thriller and survival movies with powerful storytelling.</code>\",\n  \"\",\n  \"<b>International Cinema</b>\",\n  \"<code>Suggest underrated international movies that deserve more attention.</code>\",\n  \"\",\n  \"━━━━━━━━━━━━━━━━━━\",\n  \"\",\n  \"📺 <b>BY FAVOURITE TITLE</b>\",\n  \"\",\n  \"<b>Similar Movies</b>\",\n  \"<code>Recommend movies similar to Interstellar, with emotional storytelling and mind-blowing concepts.</code>\",\n  \"\",\n  \"<b>Similar Series</b>\",\n  \"<code>Find TV series similar to Dark, with complex mysteries and unexpected twists.</code>\",\n  \"\",\n  \"━━━━━━━━━━━━━━━━━━\",\n  \"\",\n  \"🎯 <b>MAKE YOUR REQUEST MORE SPECIFIC</b>\",\n  \"\",\n  \"You can also mention:\",\n  \"• Number of recommendations\",\n  \"• Movie or TV series\",\n  \"• Preferred language or country\",\n  \"• Release year or decade\",\n  \"• Genres and moods\",\n  \"• Titles you have already watched\",\n  \"• Content you want to avoid\",\n  \"\",\n  \"✨ <i>There is no fixed format. Describe what you enjoy, and I'll help you find something worth watching.</i>\",\n  \"\",\n  \"💬 Send your prompt whenever you're ready!\"\n].join(\"\\n\");\n\nreturn [{\n  json: {\n    attempt: true,\n    payload: {\n      chatId,\n      text,\n      parseMode: \"HTML\"\n    },\n    error: null\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1056,
+        288
+      ],
+      "id": "462d8941-4476-4052-ab63-4f87ec0fbfcd",
+      "name": "Prepare Hint Response"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.payload.commandRequest.dispatchKey }}",
+                    "rightValue": "start",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "a1ff4fad-9bb6-45e5-9641-d91b79983054"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "ccb2e357-4c31-4a2a-b2f9-8f4cd7a5a258",
+                    "leftValue": "={{ $json.payload.commandRequest.dispatchKey }}",
+                    "rightValue": "help",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "c0549a59-facb-428a-8995-bdf606b6c2f9",
+                    "leftValue": "={{ $json.payload.commandRequest.dispatchKey }}",
+                    "rightValue": "hint",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "c3a38dde-3bdd-442f-8194-77d35b6472e8",
+                    "leftValue": "={{ $json.payload.commandRequest.dispatchKey }}",
+                    "rightValue": "recommend",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "aa21b02e-53f9-4411-aa54-d70070cef0a1",
+                    "leftValue": "={{ $json.payload.commandRequest.dispatchKey }}",
+                    "rightValue": "unknown_command",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        704,
+        240
+      ],
+      "id": "f9ce448f-8956-4bef-9423-dc0bbe83e85f",
+      "name": "Route User Command"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst items = $input.all();\n\nfunction fail(code, message) {\n  return [{\n    json: {\n      attempt: false,\n      payload: null,\n      error: { code, message }\n    }\n  }];\n}\n\nif (items.length !== 1) {\n  return fail(\n    \"RECOMMEND_INPUT_COUNT_INVALID\",\n    `Expected one input item but received ${items.length}.`\n  );\n}\n\nconst root = items[0].json;\nconst source = root.payload;\n\nif (\n  root.attempt !== true ||\n  !source ||\n  source.commandRequest?.dispatchKey !== \"recommend\"\n) {\n  return fail(\n    \"RECOMMEND_INPUT_INVALID\",\n    \"A validated /recommend command is required.\"\n  );\n}\n\nconst chatId = source.chat?.id;\n\nif (chatId === null || chatId === undefined) {\n  return fail(\n    \"RECOMMEND_CHAT_ID_MISSING\",\n    \"Telegram chat ID is required.\"\n  );\n}\n\nconst text = [\n  \"🎬 <b>LET'S FIND SOMETHING TO WATCH!</b>\",\n  \"\",\n  \"Tell me what kind of movies or series you're interested in, and I'll find recommendations that match your preferences.\",\n  \"\",\n  \"<b>What you can include in your request:</b>\",\n  \"\",\n  \"🎭 Preferred genres\",\n  \"🌍 Language or country\",\n  \"📅 Release year or decade\",\n  \"🌙 Mood or type of storytelling\",\n  \"📺 Movie, TV series or both\",\n  \"🔢 Number of recommendations\",\n  \"🚫 Titles or content you want to avoid\",\n  \"\",\n  \"<b>Try an example:</b>\",\n  \"\",\n  \"<code>Recommend 5 Korean thriller movies with unexpected twists, released after 2015.</code>\",\n  \"\",\n  \"<b>Or keep it simple:</b>\",\n  \"\",\n  \"<code>Suggest something dark, mysterious and unpredictable.</code>\",\n  \"\",\n  \"💬 <i>Send your recommendation request as your next message. You can describe it naturally — there's no fixed format!</i>\"\n].join(\"\\n\");\n\nreturn [{\n  json: {\n    attempt: true,\n    payload: {\n      chatId,\n      text,\n      parseMode: \"HTML\"\n    },\n    error: null\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1056,
+        480
+      ],
+      "id": "32781696-5c57-4ff0-a8c7-1eed416f55d1",
+      "name": "Prepare Recommendation Guide"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst items = $input.all();\n\nfunction fail(code, message) {\n  return [{\n    json: {\n      attempt: false,\n      payload: null,\n      error: { code, message }\n    }\n  }];\n}\n\nif (items.length !== 1) {\n  return fail(\n    \"UNKNOWN_COMMAND_INPUT_COUNT_INVALID\",\n    `Expected one input item but received ${items.length}.`\n  );\n}\n\nconst root = items[0].json;\nconst source = root.payload;\n\nif (\n  root.attempt !== true ||\n  !source ||\n  source.commandRequest?.dispatchKey !== \"unknown_command\"\n) {\n  return fail(\n    \"UNKNOWN_COMMAND_INPUT_INVALID\",\n    \"A validated unknown command request is required.\"\n  );\n}\n\nconst chatId = source.chat?.id;\nconst commandName = source.commandRequest?.commandName;\n\nif (chatId === null || chatId === undefined) {\n  return fail(\n    \"UNKNOWN_COMMAND_CHAT_ID_MISSING\",\n    \"Telegram chat ID is required.\"\n  );\n}\n\nfunction escapeHtml(value) {\n  return String(value)\n    .replace(/&/g, \"&amp;\")\n    .replace(/</g, \"&lt;\")\n    .replace(/>/g, \"&gt;\")\n    .replace(/\"/g, \"&quot;\");\n}\n\nconst unknownCommand = escapeHtml(\n  `/${String(commandName || \"unknown\").replace(/^\\//, \"\")}`\n);\n\nconst text = [\n  \"⚠️ <b>UNKNOWN COMMAND</b>\",\n  \"\",\n  `I don't recognise the command ${unknownCommand}.`,\n  \"\",\n  \"Here are the commands currently available:\",\n  \"\",\n  \"/start — Open the welcome message and bot introduction.\",\n  \"\",\n  \"/help — Learn how to use the bot and explore its features.\",\n  \"\",\n  \"/hint — Explore example prompts for better recommendations.\",\n  \"\",\n  \"/recommend — Start a movie or series recommendation request.\",\n  \"\",\n  \"💬 You can also simply describe what you're looking for. No command is required!\",\n  \"\",\n  \"✨ <i>Let's find something worth watching!</i>\"\n].join(\"\\n\");\n\nreturn [{\n  json: {\n    attempt: true,\n    payload: {\n      chatId,\n      text,\n      parseMode: \"HTML\"\n    },\n    error: null\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1056,
+        704
+      ],
+      "id": "619c697b-dcfb-415c-a236-58e4662aef77",
+      "name": "Prepare Unknown Command Response"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Route User Command').item.json.payload.chat.id }}",
+        "text": "={{ $json.payload.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1440,
+        288
+      ],
+      "id": "28a87b76-360a-4561-8170-f6023190b976",
+      "name": "Send Reply Data to User Command",
+      "webhookId": "82b7e49c-b5c1-40f6-920e-c26260fca147",
+      "credentials": {
+        "telegramApi": {
+          "id": "ut3VpcTL8hjVNN9O",
+          "name": "Telegram Movie/Series Recommender AI Agent"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "jsonExample",
+        "jsonExample": "{\n  \"attempt\":null,\n  \"payload\":{}\n}"
+      },
+      "id": "c055762a-8fe7-4141-a639-df2372f30060",
+      "typeVersion": 1.1,
+      "name": "User Command Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        256,
+        288
+      ]
+    }
+  ],
+  "pinData": {
+    "User Command Trigger": [
+      {
+        "json": {
+          "attempt": true,
+          "payload": {
+            "schemaVersion": "1.0",
+            "receivedAtUtc": "2026-11-30T09:19:40.797Z",
+            "updateId": 48198994,
+            "updateType": "message",
+            "routeKey": "command",
+            "originalUpdate": {
+              "update_id": 48198994,
+              "message": {
+                "message_id": 66,
+                "from": {
+                  "id": 6616044941,
+                  "is_bot": false,
+                  "first_name": "Ajey",
+                  "language_code": "en"
+                },
+                "chat": {
+                  "id": 6616044941,
+                  "first_name": "Ajey",
+                  "type": "private"
+                },
+                "date": 1796030379,
+                "text": "/start",
+                "entities": [
+                  {
+                    "offset": 0,
+                    "length": 5,
+                    "type": "bot_command"
+                  }
+                ]
+              }
+            },
+            "user": {
+              "id": 6616044941,
+              "firstName": "Ajey",
+              "username": null,
+              "languageCode": "en",
+              "isBot": false
+            },
+            "chat": {
+              "id": 6616044941,
+              "type": "private",
+              "title": null,
+              "username": null
+            },
+            "message": {
+              "id": 66,
+              "date": 1796030379,
+              "text": "/start",
+              "textTrimmed": "/start",
+              "textSource": "text",
+              "isCommand": true
+            },
+            "command": {
+              "name": "start",
+              "botUsername": null,
+              "args": ""
+            },
+            "callback": null
+          },
+          "error": null
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Validate & Prepare Command": {
+      "main": [
+        [
+          {
+            "node": "Route User Command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Help Response": {
+      "main": [
+        [
+          {
+            "node": "Send Reply Data to User Command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Start Response": {
+      "main": [
+        [
+          {
+            "node": "Send Reply Data to User Command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Hint Response": {
+      "main": [
+        [
+          {
+            "node": "Send Reply Data to User Command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route User Command": {
+      "main": [
+        [
+          {
+            "node": "Prepare Start Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Help Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Hint Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Recommendation Guide",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Unknown Command Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Recommendation Guide": {
+      "main": [
+        [
+          {
+            "node": "Send Reply Data to User Command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Unknown Command Response": {
+      "main": [
+        [
+          {
+            "node": "Send Reply Data to User Command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "User Command Trigger": {
+      "main": [
+        [
+          {
+            "node": "Validate & Prepare Command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "7c5f6740-c96c-4e53-9e16-9a6e57779b0b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0ab4df882dce87d379d6f410aef03e25d5c19e51943d99c338a04e5f08bd0d16"
+  },
+  "nodeGroups": [],
+  "id": "8o5iTJZHfao1cuBF",
+  "tags": []
+}

@@ -1,0 +1,247 @@
+{
+  "name": "TG-REC-07 — Next Recommendation Handler",
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "\nconst items = $input.all();\n\nfunction fail(code, message, details = null) {\n  return [{\n    json: {\n      attempt: false,\n      payload: null,\n      error: {\n        code,\n        message,\n        details\n      }\n    }\n  }];\n}\n\nfunction isValidIdentifier(value) {\n  return (\n    (typeof value === \"string\" && value.trim() !== \"\") ||\n    (typeof value === \"number\" && Number.isSafeInteger(value))\n  );\n}\n\n// Exactly one request is expected.\nif (items.length !== 1) {\n  return fail(\n    \"NEXT_REQUEST_INPUT_COUNT_INVALID\",\n    `Expected one input item but received ${items.length}.`\n  );\n}\n\nconst root = items[0].json;\n\nif (root.attempt !== true || !root.payload) {\n  return fail(\n    \"NEXT_REQUEST_INPUT_INVALID\",\n    \"A valid callback-router request is required.\",\n    root.error ?? null\n  );\n}\n\nconst routing = root.payload.callbackRouting;\nconst context = root.payload.callbackContext;\n\nif (!routing || typeof routing !== \"object\") {\n  return fail(\n    \"NEXT_REQUEST_ROUTING_MISSING\",\n    \"Callback routing information is missing.\"\n  );\n}\n\nif (routing.action !== \"next_recommendation\") {\n  return fail(\n    \"NEXT_REQUEST_ACTION_INVALID\",\n    \"Expected the next_recommendation callback action.\",\n    { receivedAction: routing.action ?? null }\n  );\n}\n\nconst sessionId = routing.sessionId;\nconst candidateOrder = routing.candidateOrder;\n\nif (\n  typeof sessionId !== \"string\" ||\n  sessionId.trim() === \"\"\n) {\n  return fail(\n    \"NEXT_REQUEST_SESSION_ID_INVALID\",\n    \"A valid recommendation session ID is required.\"\n  );\n}\n\nif (\n  !Number.isSafeInteger(candidateOrder) ||\n  candidateOrder < 1\n) {\n  return fail(\n    \"NEXT_REQUEST_CANDIDATE_ORDER_INVALID\",\n    \"Candidate order must be a positive safe integer.\",\n    { candidateOrder }\n  );\n}\n\nif (!context || typeof context !== \"object\") {\n  return fail(\n    \"NEXT_REQUEST_CALLBACK_CONTEXT_MISSING\",\n    \"Telegram callback context is missing.\"\n  );\n}\n\nconst { callbackId, userId, chatId } = context;\n\nif (\n  !isValidIdentifier(callbackId) ||\n  !isValidIdentifier(userId) ||\n  !isValidIdentifier(chatId)\n) {\n  return fail(\n    \"NEXT_REQUEST_CALLBACK_FIELDS_INVALID\",\n    \"Callback ID, user ID and chat ID are required.\",\n    {\n      callbackId: callbackId ?? null,\n      userId: userId ?? null,\n      chatId: chatId ?? null\n    }\n  );\n}\n\n// Return a clean, validated request.\nreturn [{\n  json: {\n    attempt: true,\n    payload: {\n      callbackRouting: {\n        action: \"next_recommendation\",\n        sessionId: sessionId.trim(),\n        candidateOrder\n      },\n      callbackContext: {\n        callbackId: String(callbackId),\n        userId: String(userId),\n        chatId: String(chatId),\n        messageId: context.messageId ?? null,\n        chatInstance: context.chatInstance ?? null,\n        callbackData: context.callbackData ?? null\n      }\n    },\n    error: null\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        336
+      ],
+      "id": "40d62329-7159-4c75-9fba-bc7c980ae822",
+      "name": "Validate Next Request"
+    },
+    {
+      "parameters": {
+        "resource": "callback",
+        "queryId": "={{ $json.payload.callbackContext.callbackId }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        800,
+        336
+      ],
+      "id": "efb84bd3-721e-4f32-b768-8d34f4ad47c2",
+      "name": "Answer Query a callback",
+      "webhookId": "4488fc6c-4e30-4f9d-b6ca-cf3e875cc36d",
+      "credentials": {
+        "telegramApi": {
+          "id": "ut3VpcTL8hjVNN9O",
+          "name": "Telegram Movie/Series Recommender AI Agent"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst items = $input.all();\n\nfunction fail(code, message, details = null) {\n  return [{\n    json: {\n      attempt: false,\n      payload: null,\n      error: {\n        code,\n        message,\n        details\n      }\n    }\n  }];\n}\n\n// Exactly one matching Data Table record is expected.\nif (items.length !== 1) {\n  return fail(\n    \"NEXT_RECORD_COUNT_INVALID\",\n    `Expected one recommendation record but received ${items.length}.`\n  );\n}\n\n// Get the original validated callback request.\nconst validated = $(\"Validate Next Request\").first()?.json;\n\nif (\n  validated?.attempt !== true ||\n  !validated?.payload?.callbackRouting ||\n  !validated?.payload?.callbackContext\n) {\n  return fail(\n    \"NEXT_REQUEST_CONTEXT_MISSING\",\n    \"The validated callback request could not be retrieved.\"\n  );\n}\n\nconst request = validated.payload.callbackRouting;\nconst context = validated.payload.callbackContext;\nconst record = items[0].json;\n\n// 1. Validate record identity.\nif (\n  String(record.session_id) !== String(request.sessionId) ||\n  Number(record.candidate_order) !== Number(request.candidateOrder)\n) {\n  return fail(\n    \"NEXT_RECORD_MISMATCH\",\n    \"The retrieved recommendation does not match the requested session and candidate order.\",\n    {\n      expectedSessionId: request.sessionId,\n      actualSessionId: record.session_id,\n      expectedCandidateOrder: request.candidateOrder,\n      actualCandidateOrder: record.candidate_order\n    }\n  );\n}\n\n// 2. Validate record ownership.\nif (\n  String(record.user_id) !== String(context.userId) ||\n  String(record.chat_id) !== String(context.chatId)\n) {\n  return fail(\n    \"NEXT_RECORD_OWNERSHIP_MISMATCH\",\n    \"The recommendation record does not belong to this Telegram user and chat.\"\n  );\n}\n\n// 3. Validate candidate sequence.\nconst candidateOrder = Number(record.candidate_order);\nconst totalCandidates = Number(record.total_candidates);\n\nif (\n  !Number.isSafeInteger(candidateOrder) ||\n  !Number.isSafeInteger(totalCandidates) ||\n  candidateOrder < 1 ||\n  totalCandidates < 1 ||\n  candidateOrder > totalCandidates\n) {\n  return fail(\n    \"NEXT_RECORD_SEQUENCE_INVALID\",\n    \"The candidate order or total candidate count is invalid.\",\n    { candidateOrder, totalCandidates }\n  );\n}\n\n// 4. Prevent duplicate delivery.\nconst deliveryStatus = String(record.delivery_status ?? \"\").toLowerCase();\n\nif (deliveryStatus === \"sent\") {\n  return fail(\n    \"NEXT_RECOMMENDATION_ALREADY_SENT\",\n    \"This recommendation has already been delivered.\",\n    { recordKey: record.record_key }\n  );\n}\n\nif (deliveryStatus !== \"pending\") {\n  return fail(\n    \"NEXT_RECORD_STATUS_INVALID\",\n    \"The recommendation record is not in a deliverable status.\",\n    {\n      recordKey: record.record_key,\n      deliveryStatus\n    }\n  );\n}\n\n// 5. Parse the stored Telegram card.\nlet card;\n\ntry {\n  card = typeof record.card_payload_json === \"string\"\n    ? JSON.parse(record.card_payload_json)\n    : record.card_payload_json;\n} catch (error) {\n  return fail(\n    \"NEXT_CARD_JSON_INVALID\",\n    \"The stored Telegram card JSON could not be parsed.\",\n    { recordKey: record.record_key }\n  );\n}\n\nif (\n  !card ||\n  typeof card !== \"object\" ||\n  Array.isArray(card)\n) {\n  return fail(\n    \"NEXT_CARD_PAYLOAD_INVALID\",\n    \"The stored Telegram card payload is invalid.\"\n  );\n}\n\nconst photoUrl = card.photoUrl || record.poster_url || null;\nconst captionHtml = card.captionHtml || card.fallbackTextHtml || null;\nconst fallbackTextHtml = card.fallbackTextHtml || captionHtml;\n\nif (!captionHtml) {\n  return fail(\n    \"NEXT_CARD_CAPTION_MISSING\",\n    \"The stored recommendation card has no caption or fallback text.\"\n  );\n}\n\n// 6. Prepare the inline keyboard.\nconst keyboard = card.inlineKeyboard &&\n  typeof card.inlineKeyboard === \"object\"\n  ? card.inlineKeyboard\n  : {};\n\nlet keyboardRows = Array.isArray(keyboard.inline_keyboard)\n  ? keyboard.inline_keyboard\n  : [];\n\n// Remove any previously generated Next button before rebuilding it.\nkeyboardRows = keyboardRows\n  .map(row =>\n    Array.isArray(row)\n      ? row.filter(button =>\n          !String(button?.callback_data ?? \"\").startsWith(\"rec:next:\")\n        )\n      : []\n  )\n  .filter(row => row.length > 0);\n\n// 7. Determine whether another candidate exists.\nconst hasNext = candidateOrder < totalCandidates;\nconst nextCandidateOrder = hasNext\n  ? candidateOrder + 1\n  : null;\n\nif (hasNext) {\n  keyboardRows.push([\n    {\n      text: \"➡️ Next Recommendation\",\n      callback_data: `rec:next:${request.sessionId}:${nextCandidateOrder}`\n    }\n  ]);\n}\n\nconst preparedKeyboard = {\n  ...keyboard,\n  inline_keyboard: keyboardRows\n};\n\n// 8. Detect available optional buttons.\nconst allButtons = keyboardRows.flat();\n\nconst hasTrailer = allButtons.some(button =>\n  typeof button.text === \"string\" &&\n  button.text.toLowerCase().includes(\"watch trailer\") &&\n  typeof button.url === \"string\" &&\n  button.url.trim() !== \"\"\n);\n\nconst hasIMDb = allButtons.some(button =>\n  typeof button.text === \"string\" &&\n  button.text.toLowerCase().includes(\"imdb\") &&\n  typeof button.url === \"string\" &&\n  button.url.trim() !== \"\"\n);\n\nconst hasPoster =\n  typeof photoUrl === \"string\" &&\n  photoUrl.trim() !== \"\";\n\nconst hasNextButton = allButtons.some(button =>\n  String(button?.callback_data ?? \"\").startsWith(\"rec:next:\")\n);\n\n// 9. Create Switch routing key in Poster-first order.\nconst availableOptions = [];\n\nif (hasPoster) availableOptions.push(\"POSTER\");\nif (hasTrailer) availableOptions.push(\"TRAILER\");\nif (hasIMDb) availableOptions.push(\"IMDB\");\nif (hasNextButton) availableOptions.push(\"NEXT\");\n\nconst switchKey = availableOptions.length\n  ? availableOptions.join(\"_\")\n  : \"NONE\";\n\n// 10. Return the validated and prepared recommendation.\nreturn [{\n  json: {\n    attempt: true,\n    payload: {\n      sessionId: String(record.session_id),\n      candidateOrder,\n      totalCandidates,\n      hasNext,\n      nextCandidateOrder,\n\n      switchKey,\n\n      record: {\n        id: record.id,\n        recordKey: record.record_key,\n        tmdbId: record.tmdb_id,\n        mediaType: record.media_type,\n        title: record.title,\n        releaseYear: record.release_year,\n        deliveryStatus\n      },\n\n      telegramCard: {\n        sendMethod: photoUrl ? \"sendPhoto\" : \"sendMessage\",\n        photoUrl,\n        parseMode: card.parseMode || \"HTML\",\n        captionHtml,\n        fallbackTextHtml,\n        detailsMessageHtml: card.detailsMessageHtml ?? null,\n        inlineKeyboard: preparedKeyboard\n      },\n\n      callbackContext: context\n    },\n    error: null\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1312,
+        336
+      ],
+      "id": "2da1154d-e28c-46e5-a040-9a6c80ae2511",
+      "name": "Validate & Prepare Retrieved Record"
+    },
+    {
+      "parameters": {
+        "inputSource": "jsonExample",
+        "jsonExample": "{\n  \"attempt\":null,\n  \"payload\":{}\n}"
+      },
+      "id": "c055762a-8fe7-4141-a639-df2372f30060",
+      "typeVersion": 1.1,
+      "name": "Next Recommendation Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        256,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "1rRrpYgm66hmq9Hs",
+          "mode": "list",
+          "cachedResultName": "Recommendation Temporary Movie Series Sessions",
+          "cachedResultUrl": "/projects/NJC6Ys8qF5TrQDD1/datatables/1rRrpYgm66hmq9Hs"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "session_id",
+              "keyValue": "={{ $('Validate Next Request').first().json.payload.callbackRouting.sessionId }}"
+            },
+            {
+              "keyName": "candidate_order",
+              "keyValue": "={{ $('Validate Next Request').first().json.payload.callbackRouting.candidateOrder }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1056,
+        336
+      ],
+      "id": "9ad66193-2d3c-4acc-8f96-b9466842ce0e",
+      "name": "Get Movie/Series Data",
+      "alwaysOutputData": true,
+      "executeOnce": false
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "oQJVX30BG04mgLKp",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/oQJVX30BG04mgLKp",
+          "cachedResultName": "Telegram Card for Callback Data"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "attempt": "={{ $json.attempt }}",
+            "payload": "={{ $json.payload }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "attempt",
+              "displayName": "attempt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "payload",
+              "displayName": "payload",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1600,
+        336
+      ],
+      "id": "65aec662-2e35-4100-8d56-e124d87fd63f",
+      "name": "Telegram Card for Callback Data"
+    }
+  ],
+  "pinData": {
+    "Next Recommendation Trigger": [
+      {
+        "json": {
+          "attempt": true,
+          "payload": {
+            "callbackRouting": {
+              "action": "next_recommendation",
+              "sessionId": "tg-48198947",
+              "candidateOrder": 6
+            },
+            "callbackContext": {
+              "callbackId": "745580540095251921",
+              "userId": "6616044941",
+              "chatId": "6616044941",
+              "messageId": 36,
+              "chatInstance": "1734389552113137425",
+              "callbackData": "rec:next:tg-48198947:6"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Validate Next Request": {
+      "main": [
+        [
+          {
+            "node": "Answer Query a callback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer Query a callback": {
+      "main": [
+        [
+          {
+            "node": "Get Movie/Series Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate & Prepare Retrieved Record": {
+      "main": [
+        [
+          {
+            "node": "Telegram Card for Callback Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Next Recommendation Trigger": {
+      "main": [
+        [
+          {
+            "node": "Validate Next Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Movie/Series Data": {
+      "main": [
+        [
+          {
+            "node": "Validate & Prepare Retrieved Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "944e0037-dc27-45f5-9061-b1134270d27c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0ab4df882dce87d379d6f410aef03e25d5c19e51943d99c338a04e5f08bd0d16"
+  },
+  "nodeGroups": [],
+  "id": "TpE1blqqDhINzMIb",
+  "tags": []
+}

@@ -1,0 +1,649 @@
+{
+  "name": "TG-REC-04 — Store Recommendation Session in Data Tables",
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "const records = $input.all()\n  .map(item => item.json)\n  .sort((a, b) => Number(a.candidate_order) - Number(b.candidate_order));\n\nif (records.length === 0) {\n  throw new Error(\"No stored recommendation records received.\");\n}\n\nconst first = records[0];\n\nif (!first.session_id || !first.user_id || !first.chat_id) {\n  throw new Error(\"Required session information is missing.\");\n}\n\n// Confirm that all records belong to the same session.\nconst invalidSession = records.some(record =>\n  record.session_id !== first.session_id ||\n  record.user_id !== first.user_id ||\n  record.chat_id !== first.chat_id\n);\n\nif (invalidSession) {\n  throw new Error(\"Records contain mismatched session information.\");\n}\n\nreturn [\n  {\n    json: {\n      attempt: true,\n      payload: {\n        sessionId: first.session_id,\n        requestId: first.request_id,\n        userId: first.user_id,\n        chatId: first.chat_id,\n        requestedCount: first.requested_count,\n        totalCandidates: first.total_candidates,\n        storedCount: records.length,\n        initialCandidateOrder: 1,\n        nextCandidateOrder: 2,\n        storageStatus: \"stored\",\n        records: records\n      },\n      error: null\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        0
+      ],
+      "id": "c5e97e10-2a24-464c-bf24-24c7b701e8ba",
+      "name": "CODE-REC05-03 — Prepare Stored Records Payload",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst items = $input.all();\n\nfunction fail(code, message) {\n  return [{\n    json: {\n      attempt: false,\n      payload: null,\n      error: { code, message }\n    }\n  }];\n}\n\nif (items.length !== 1) {\n  return fail(\n    \"INVALID_INPUT\",\n    `Expected one session item, received ${items.length}.`\n  );\n}\n\nconst input = items[0].json;\nconst payload = input.payload;\n\nif (input.attempt !== true || !payload) {\n  return fail(\n    \"INVALID_SESSION\",\n    \"A successful recommendation session was not received.\"\n  );\n}\n\nconst session = payload.session;\nconst records = payload.records;\n\nif (!session?.sessionId || !Array.isArray(records)) {\n  return fail(\n    \"INVALID_SESSION_DATA\",\n    \"Session ID or prepared records are missing.\"\n  );\n}\n\nif (\n  records.length === 0 ||\n  records.length !== session.preparedCount\n) {\n  return fail(\n    \"INVALID_RECORD_COUNT\",\n    \"Prepared record count does not match the session summary.\"\n  );\n}\n\nconst createdAt = new Date().toISOString();\nconst seenKeys = new Set();\n\nconst rows = [];\n\nfor (const record of records) {\n  const order = Number(record.candidateOrder);\n  const tmdbId = Number(record.tmdbId);\n\n  if (!Number.isInteger(order) || order < 1) {\n    return fail(\"INVALID_ORDER\", \"Invalid candidate order.\");\n  }\n\n  if (!Number.isInteger(tmdbId) || tmdbId <= 0) {\n    return fail(\"INVALID_TMDB_ID\", \"Invalid TMDB ID.\");\n  }\n\n  if (!record.cardPayloadJson) {\n    return fail(\n      \"MISSING_CARD_PAYLOAD\",\n      `Telegram card data missing for ${record.title}.`\n    );\n  }\n\n  // Verify that the stored Telegram card is valid JSON.\n  try {\n    JSON.parse(record.cardPayloadJson);\n  } catch {\n    return fail(\n      \"INVALID_CARD_JSON\",\n      `Invalid Telegram card JSON for ${record.title}.`\n    );\n  }\n\n  const recordKey = `${session.sessionId}:${order}`;\n\n  if (seenKeys.has(recordKey)) {\n    return fail(\n      \"DUPLICATE_RECORD\",\n      `Duplicate storage record: ${recordKey}.`\n    );\n  }\n\n  seenKeys.add(recordKey);\n\n  rows.push({\n    record_key: recordKey,\n    session_id: session.sessionId,\n    request_id: session.requestId,\n    user_id: String(session.userId),\n    chat_id: String(session.chatId),\n\n    candidate_order: order,\n    total_candidates: records.length,\n    requested_count: Number(session.requestedCount || 1),\n\n    tmdb_id: tmdbId,\n    media_type: record.mediaType,\n    title: record.title,\n    release_year: record.releaseYear,\n\n    poster_url: record.posterUrl || \"\",\n    trailer_url: record.trailerUrl || \"\",\n    where_to_watch_url: record.whereToWatchUrl || \"\",\n    imdb_url: record.imdbUrl || \"\",\n\n    delivery_status: \"pending\",\n    card_payload_json: record.cardPayloadJson,\n    created_at_utc: createdAt\n  });\n}\n\n// Ensure order is sequential.\nrows.sort((a, b) =>\n  a.candidate_order - b.candidate_order\n);\n\nfor (let i = 0; i < rows.length; i++) {\n  if (rows[i].candidate_order !== i + 1) {\n    return fail(\n      \"INVALID_RECORD_SEQUENCE\",\n      \"Candidate orders must be sequential.\"\n    );\n  }\n}\n\n// One output item per Data Table row.\n// The session was validated once, not once per candidate.\nreturn rows.map(row => ({ json: row }));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        304,
+        240
+      ],
+      "id": "5a002370-429e-4894-9a5c-5da048433c42",
+      "name": "Validate & Split Storage Records"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "zENV8zdm4WmCLe9V",
+          "mode": "list",
+          "cachedResultName": "Recommendation Temporary Movie Series Sessions",
+          "cachedResultUrl": "/projects/1ynQm9sjtDrru8sg/datatables/zENV8zdm4WmCLe9V"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {
+            "record_key": "={{ $json.record_key }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "record_key",
+              "displayName": "record_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "request_id",
+              "displayName": "request_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "user_id",
+              "displayName": "user_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "candidate_order",
+              "displayName": "candidate_order",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "total_candidates",
+              "displayName": "total_candidates",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "requested_count",
+              "displayName": "requested_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "tmdb_id",
+              "displayName": "tmdb_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "media_type",
+              "displayName": "media_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "release_year",
+              "displayName": "release_year",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "poster_url",
+              "displayName": "poster_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "trailer_url",
+              "displayName": "trailer_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "where_to_watch_url",
+              "displayName": "where_to_watch_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "imdb_url",
+              "displayName": "imdb_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "delivery_status",
+              "displayName": "delivery_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "card_payload_json",
+              "displayName": "card_payload_json",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "created_at_utc",
+              "displayName": "created_at_utc",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        624,
+        240
+      ],
+      "id": "f6d0ab0d-1738-46c6-ae07-cc4d5cf1346f",
+      "name": "Insert new row"
+    },
+    {
+      "parameters": {
+        "jsCode": "const records = $input.all()\n  .map(item => item.json)\n  .sort((a, b) => Number(a.candidate_order) - Number(b.candidate_order));\n\nif (records.length === 0) {\n  throw new Error(\"No stored recommendation records received.\");\n}\n\nconst first = records[0];\n\nif (!first.session_id || !first.user_id || !first.chat_id) {\n  throw new Error(\"Required session information is missing.\");\n}\n\n// Confirm that all records belong to the same session.\nconst invalidSession = records.some(record =>\n  record.session_id !== first.session_id ||\n  record.user_id !== first.user_id ||\n  record.chat_id !== first.chat_id\n);\n\nif (invalidSession) {\n  throw new Error(\"Records contain mismatched session information.\");\n}\n\nreturn [\n  {\n    json: {\n      attempt: true,\n      payload: {\n        sessionId: first.session_id,\n        requestId: first.request_id,\n        userId: first.user_id,\n        chatId: first.chat_id,\n        requestedCount: first.requested_count,\n        totalCandidates: first.total_candidates,\n        storedCount: records.length,\n        initialCandidateOrder: 1,\n        nextCandidateOrder: 2,\n        storageStatus: \"stored\",\n        records: records\n      },\n      error: null\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        240
+      ],
+      "id": "b7f627f8-3c45-4461-8b1b-a323000c9f48",
+      "name": "prepare stored row data"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "wX329l5IxJZZMLVz",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/wX329l5IxJZZMLVz",
+          "cachedResultName": "TG-REC-05 — Send Initial Recommendation"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "attempt": "={{ $json.attempt }}",
+            "payload": "={{ $json.payload }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "attempt",
+              "displayName": "attempt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "payload",
+              "displayName": "payload",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1200,
+        240
+      ],
+      "id": "eae16f92-e9c3-4848-be52-a2302819174c",
+      "name": "Send Initial Recommendation"
+    },
+    {
+      "parameters": {
+        "inputSource": "jsonExample",
+        "jsonExample": "{\n  \"attempt\": null,\n  \"payload\": {}\n}"
+      },
+      "id": "643d70c5-d86e-4cef-a688-72aff41b34f2",
+      "typeVersion": 1.1,
+      "name": "store data trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        0,
+        240
+      ]
+    }
+  ],
+  "pinData": {
+    "CODE-REC05-03 — Prepare Stored Records Payload": [
+      {
+        "json": {
+          "attempt": true,
+          "payload": {
+            "sessionId": "tg-48198947",
+            "requestId": "tg-48198947",
+            "userId": "6616044941",
+            "chatId": "6616044941",
+            "requestedCount": 1,
+            "totalCandidates": 7,
+            "storedCount": 7,
+            "initialCandidateOrder": 1,
+            "nextCandidateOrder": 2,
+            "storageStatus": "stored",
+            "records": [
+              {
+                "record_key": "tg-48198947:1",
+                "session_id": "tg-48198947",
+                "request_id": "tg-48198947",
+                "user_id": "6616044941",
+                "chat_id": "6616044941",
+                "candidate_order": 1,
+                "total_candidates": 7,
+                "requested_count": 1,
+                "tmdb_id": 1375646,
+                "media_type": "movie",
+                "title": "Colony",
+                "release_year": 2026,
+                "poster_url": "https://image.tmdb.org/t/p/w500/enz3WLx5QU1FUyhXZld04QWIc6N.jpg",
+                "trailer_url": "https://www.youtube.com/watch?v=LW6dpj1uCK8",
+                "where_to_watch_url": "https://www.themoviedb.org/movie/1375646",
+                "imdb_url": "https://www.imdb.com/title/tt34385135/",
+                "delivery_status": "pending",
+                "card_payload_json": "{\"photoUrl\":\"https://image.tmdb.org/t/p/w500/enz3WLx5QU1FUyhXZld04QWIc6N.jpg\",\"parseMode\":\"HTML\",\"captionHtml\":\"<b>Colony (2026)</b>\\n\\n⭐ Rating: 8.2/10 (1,542 votes)\\n\\n🎭 Genres: Horror, Action, Science Fiction\\n\\n📅 Release date: 2026-05-21\\n\\n⏱ 123 minutes\\n\\n🌐 Language: Korean\\n\\n🌍 Country: South Korea\\n\\n💬 <i>Survive the hive.</i>\\n\\n📝 <b>Story</b>\\n\\nProfessor Se-jeong is thrust into a bloody nightmare when a rapidly mutating virus is released during a biotech conference causing authorities to seal the facility. Trapped inside with no escape, Se-jeong along with a small group of survivors must fight to stay alive while the infected undergo horrific transformations.\",\"detailsMessageHtml\":null,\"inlineKeyboard\":{\"inline_keyboard\":[[{\"text\":\"▶ Watch Trailer\",\"url\":\"https://www.youtube.com/watch?v=LW6dpj1uCK8\"}],[{\"text\":\"📺 Where to Watch\",\"url\":\"https://www.themoviedb.org/movie/1375646\"},{\"text\":\"IMDb\",\"url\":\"https://www.imdb.com/title/tt34385135/\"}],[{\"text\":\"➕ Add to Watchlist\",\"callback_data\":\"wl:add:movie:1375646\"}]]},\"fallbackTextHtml\":\"<b>Colony (2026)</b>\\n\\n⭐ Rating: 8.2/10 (1,542 votes)\\n\\n🎭 Genres: Horror, Action, Science Fiction\\n\\n📅 Release date: 2026-05-21\\n\\n⏱ 123 minutes\\n\\n🌐 Language: Korean\\n\\n🌍 Country: South Korea\\n\\n💬 <i>Survive the hive.</i>\\n\\n📝 <b>Story</b>\\n\\nProfessor Se-jeong is thrust into a bloody nightmare when a rapidly mutating virus is released during a biotech conference causing authorities to seal the facility. Trapped inside with no escape, Se-jeong along with a small group of survivors must fight to stay alive while the infected undergo horrific transformations.\"}",
+                "created_at_utc": "2026-11-10T17:46:27.351Z",
+                "id": 2,
+                "createdAt": "2026-11-10T17:56:24.854Z",
+                "updatedAt": "2026-11-10T17:56:24.854Z"
+              },
+              {
+                "record_key": "tg-48198947:2",
+                "session_id": "tg-48198947",
+                "request_id": "tg-48198947",
+                "user_id": "6616044941",
+                "chat_id": "6616044941",
+                "candidate_order": 2,
+                "total_candidates": 7,
+                "requested_count": 1,
+                "tmdb_id": 396535,
+                "media_type": "movie",
+                "title": "Train to Busan",
+                "release_year": 2016,
+                "poster_url": "https://image.tmdb.org/t/p/w500/vNVFt6dtcqnI7hqa6LFBUibuFiw.jpg",
+                "trailer_url": "https://www.youtube.com/watch?v=4qm59Rcq1Fw",
+                "where_to_watch_url": "https://www.themoviedb.org/movie/396535",
+                "imdb_url": "https://www.imdb.com/title/tt5700672/",
+                "delivery_status": "pending",
+                "card_payload_json": "{\"photoUrl\":\"https://image.tmdb.org/t/p/w500/vNVFt6dtcqnI7hqa6LFBUibuFiw.jpg\",\"parseMode\":\"HTML\",\"captionHtml\":\"<b>Train to Busan (2016)</b>\\n\\n⭐ Rating: 7.8/10 (8,917 votes)\\n\\n🎭 Genres: Action, Horror, Thriller, Adventure\\n\\n📅 Release date: 2016-07-20\\n\\n⏱ 118 minutes\\n\\n🌐 Language: Korean\\n\\n🌍 Country: South Korea\\n\\n💬 <i>Get on board to stay alive.</i>\\n\\n📝 <b>Story</b>\\n\\nWhen a zombie virus pushes Korea into a state of emergency, those trapped on an express train to Busan must fight for their own survival.\",\"detailsMessageHtml\":null,\"inlineKeyboard\":{\"inline_keyboard\":[[{\"text\":\"▶ Watch Trailer\",\"url\":\"https://www.youtube.com/watch?v=4qm59Rcq1Fw\"}],[{\"text\":\"📺 Where to Watch\",\"url\":\"https://www.themoviedb.org/movie/396535\"},{\"text\":\"IMDb\",\"url\":\"https://www.imdb.com/title/tt5700672/\"}],[{\"text\":\"➕ Add to Watchlist\",\"callback_data\":\"wl:add:movie:396535\"}]]},\"fallbackTextHtml\":\"<b>Train to Busan (2016)</b>\\n\\n⭐ Rating: 7.8/10 (8,917 votes)\\n\\n🎭 Genres: Action, Horror, Thriller, Adventure\\n\\n📅 Release date: 2016-07-20\\n\\n⏱ 118 minutes\\n\\n🌐 Language: Korean\\n\\n🌍 Country: South Korea\\n\\n💬 <i>Get on board to stay alive.</i>\\n\\n📝 <b>Story</b>\\n\\nWhen a zombie virus pushes Korea into a state of emergency, those trapped on an express train to Busan must fight for their own survival.\"}",
+                "created_at_utc": "2026-11-10T17:46:27.351Z",
+                "id": 3,
+                "createdAt": "2026-11-10T17:56:24.854Z",
+                "updatedAt": "2026-11-10T17:56:24.854Z"
+              },
+              {
+                "record_key": "tg-48198947:3",
+                "session_id": "tg-48198947",
+                "request_id": "tg-48198947",
+                "user_id": "6616044941",
+                "chat_id": "6616044941",
+                "candidate_order": 3,
+                "total_candidates": 7,
+                "requested_count": 1,
+                "tmdb_id": 293670,
+                "media_type": "movie",
+                "title": "The Wailing",
+                "release_year": 2016,
+                "poster_url": "https://image.tmdb.org/t/p/w500/lWE9ih9qgjx8HatYboP7fG0nri.jpg",
+                "trailer_url": "https://www.youtube.com/watch?v=VUWAgbXSJ4Y",
+                "where_to_watch_url": "https://www.themoviedb.org/movie/293670",
+                "imdb_url": "https://www.imdb.com/title/tt5215952/",
+                "delivery_status": "pending",
+                "card_payload_json": "{\"photoUrl\":\"https://image.tmdb.org/t/p/w500/lWE9ih9qgjx8HatYboP7fG0nri.jpg\",\"parseMode\":\"HTML\",\"captionHtml\":\"<b>The Wailing (2016)</b>\\n\\n⭐ Rating: 7.4/10 (2,236 votes)\\n\\n🎭 Genres: Horror, Mystery\\n\\n📅 Release date: 2016-05-12\\n\\n⏱ 156 minutes\\n\\n🌐 Language: Korean, Japanese\\n\\n🌍 Country: South Korea, United States of America\\n\\n💬 <i>Never be tempted.</i>\\n\\n📝 <b>Story</b>\\n\\nA stranger arrives in a little village and soon after a mysterious sickness starts spreading. A policeman is drawn into the incident and is forced to solve the mystery in order to save his daughter.\",\"detailsMessageHtml\":null,\"inlineKeyboard\":{\"inline_keyboard\":[[{\"text\":\"▶ Watch Trailer\",\"url\":\"https://www.youtube.com/watch?v=VUWAgbXSJ4Y\"}],[{\"text\":\"📺 Where to Watch\",\"url\":\"https://www.themoviedb.org/movie/293670\"},{\"text\":\"IMDb\",\"url\":\"https://www.imdb.com/title/tt5215952/\"}],[{\"text\":\"➕ Add to Watchlist\",\"callback_data\":\"wl:add:movie:293670\"}]]},\"fallbackTextHtml\":\"<b>The Wailing (2016)</b>\\n\\n⭐ Rating: 7.4/10 (2,236 votes)\\n\\n🎭 Genres: Horror, Mystery\\n\\n📅 Release date: 2016-05-12\\n\\n⏱ 156 minutes\\n\\n🌐 Language: Korean, Japanese\\n\\n🌍 Country: South Korea, United States of America\\n\\n💬 <i>Never be tempted.</i>\\n\\n📝 <b>Story</b>\\n\\nA stranger arrives in a little village and soon after a mysterious sickness starts spreading. A policeman is drawn into the incident and is forced to solve the mystery in order to save his daughter.\"}",
+                "created_at_utc": "2026-11-10T17:46:27.351Z",
+                "id": 4,
+                "createdAt": "2026-11-10T17:56:24.854Z",
+                "updatedAt": "2026-11-10T17:56:24.854Z"
+              },
+              {
+                "record_key": "tg-48198947:4",
+                "session_id": "tg-48198947",
+                "request_id": "tg-48198947",
+                "user_id": "6616044941",
+                "chat_id": "6616044941",
+                "candidate_order": 4,
+                "total_candidates": 7,
+                "requested_count": 1,
+                "tmdb_id": 614696,
+                "media_type": "movie",
+                "title": "#Alive",
+                "release_year": 2020,
+                "poster_url": "https://image.tmdb.org/t/p/w500/lZPvLUMYEPLTE2df1VW5FHTYC8N.jpg",
+                "trailer_url": "https://www.youtube.com/watch?v=jQ8CCg1tOqc",
+                "where_to_watch_url": "https://www.themoviedb.org/movie/614696",
+                "imdb_url": "https://www.imdb.com/title/tt10620868/",
+                "delivery_status": "pending",
+                "card_payload_json": "{\"photoUrl\":\"https://image.tmdb.org/t/p/w500/lZPvLUMYEPLTE2df1VW5FHTYC8N.jpg\",\"parseMode\":\"HTML\",\"captionHtml\":\"<b>#Alive (2020)</b>\\n\\n⭐ Rating: 7.2/10 (2,145 votes)\\n\\n🎭 Genres: Action, Horror, Science Fiction\\n\\n📅 Release date: 2020-06-24\\n\\n⏱ 98 minutes\\n\\n🌐 Language: Korean\\n\\n🌍 Country: South Korea\\n\\n💬 <i>You must survive.</i>\\n\\n📝 <b>Story</b>\\n\\nAs a grisly virus rampages a city, a lone man stays locked inside his apartment, digitally cut off from seeking help and desperate to find a way out.\",\"detailsMessageHtml\":null,\"inlineKeyboard\":{\"inline_keyboard\":[[{\"text\":\"▶ Watch Trailer\",\"url\":\"https://www.youtube.com/watch?v=jQ8CCg1tOqc\"}],[{\"text\":\"📺 Where to Watch\",\"url\":\"https://www.themoviedb.org/movie/614696\"},{\"text\":\"IMDb\",\"url\":\"https://www.imdb.com/title/tt10620868/\"}],[{\"text\":\"➕ Add to Watchlist\",\"callback_data\":\"wl:add:movie:614696\"}]]},\"fallbackTextHtml\":\"<b>#Alive (2020)</b>\\n\\n⭐ Rating: 7.2/10 (2,145 votes)\\n\\n🎭 Genres: Action, Horror, Science Fiction\\n\\n📅 Release date: 2020-06-24\\n\\n⏱ 98 minutes\\n\\n🌐 Language: Korean\\n\\n🌍 Country: South Korea\\n\\n💬 <i>You must survive.</i>\\n\\n📝 <b>Story</b>\\n\\nAs a grisly virus rampages a city, a lone man stays locked inside his apartment, digitally cut off from seeking help and desperate to find a way out.\"}",
+                "created_at_utc": "2026-11-10T17:46:27.351Z",
+                "id": 5,
+                "createdAt": "2026-11-10T17:56:24.854Z",
+                "updatedAt": "2026-11-10T17:56:24.854Z"
+              },
+              {
+                "record_key": "tg-48198947:5",
+                "session_id": "tg-48198947",
+                "request_id": "tg-48198947",
+                "user_id": "6616044941",
+                "chat_id": "6616044941",
+                "candidate_order": 5,
+                "total_candidates": 7,
+                "requested_count": 1,
+                "tmdb_id": 845222,
+                "media_type": "movie",
+                "title": "Kingdom: Ashin of the North",
+                "release_year": 2021,
+                "poster_url": "https://image.tmdb.org/t/p/w500/piGZDwFW4urLYDWGiYJMrt6hdCS.jpg",
+                "trailer_url": "https://www.youtube.com/watch?v=YTqz2QYsSeY",
+                "where_to_watch_url": "https://www.themoviedb.org/movie/845222",
+                "imdb_url": "https://www.imdb.com/title/tt13412252/",
+                "delivery_status": "pending",
+                "card_payload_json": "{\"photoUrl\":\"https://image.tmdb.org/t/p/w500/piGZDwFW4urLYDWGiYJMrt6hdCS.jpg\",\"parseMode\":\"HTML\",\"captionHtml\":\"<b>Kingdom: Ashin of the North (2021)</b>\\n\\n⭐ Rating: 7.1/10 (661 votes)\\n\\n🎭 Genres: Drama, Fantasy, Thriller\\n\\n📅 Release date: 2021-07-23\\n\\n⏱ 92 minutes\\n\\n🌐 Language: Korean\\n\\n🌍 Country: South Korea\\n\\n💬 <i>And so it begins.</i>\\n\\n📝 <b>Story</b>\\n\\nTragedy, betrayal and a mysterious discovery fuel a woman's vengeance for the loss of her tribe and family.\",\"detailsMessageHtml\":null,\"inlineKeyboard\":{\"inline_keyboard\":[[{\"text\":\"▶ Watch Trailer\",\"url\":\"https://www.youtube.com/watch?v=YTqz2QYsSeY\"}],[{\"text\":\"📺 Where to Watch\",\"url\":\"https://www.themoviedb.org/movie/845222\"},{\"text\":\"IMDb\",\"url\":\"https://www.imdb.com/title/tt13412252/\"}],[{\"text\":\"➕ Add to Watchlist\",\"callback_data\":\"wl:add:movie:845222\"}]]},\"fallbackTextHtml\":\"<b>Kingdom: Ashin of the North (2021)</b>\\n\\n⭐ Rating: 7.1/10 (661 votes)\\n\\n🎭 Genres: Drama, Fantasy, Thriller\\n\\n📅 Release date: 2021-07-23\\n\\n⏱ 92 minutes\\n\\n🌐 Language: Korean\\n\\n🌍 Country: South Korea\\n\\n💬 <i>And so it begins.</i>\\n\\n📝 <b>Story</b>\\n\\nTragedy, betrayal and a mysterious discovery fuel a woman's vengeance for the loss of her tribe and family.\"}",
+                "created_at_utc": "2026-11-10T17:46:27.351Z",
+                "id": 6,
+                "createdAt": "2026-11-10T17:56:24.854Z",
+                "updatedAt": "2026-11-10T17:56:24.854Z"
+              },
+              {
+                "record_key": "tg-48198947:6",
+                "session_id": "tg-48198947",
+                "request_id": "tg-48198947",
+                "user_id": "6616044941",
+                "chat_id": "6616044941",
+                "candidate_order": 6,
+                "total_candidates": 7,
+                "requested_count": 1,
+                "tmdb_id": 389868,
+                "media_type": "movie",
+                "title": "Seoul Station",
+                "release_year": 2016,
+                "poster_url": "https://image.tmdb.org/t/p/w500/4O9pQggt8V7a9g6brsyZx2zEHRj.jpg",
+                "trailer_url": "https://www.youtube.com/watch?v=Xz0NtBHcK20",
+                "where_to_watch_url": "https://www.themoviedb.org/movie/389868",
+                "imdb_url": "https://www.imdb.com/title/tt3845670/",
+                "delivery_status": "pending",
+                "card_payload_json": "{\"photoUrl\":\"https://image.tmdb.org/t/p/w500/4O9pQggt8V7a9g6brsyZx2zEHRj.jpg\",\"parseMode\":\"HTML\",\"captionHtml\":\"<b>Seoul Station (2016)</b>\\n\\n⭐ Rating: 6.5/10 (519 votes)\\n\\n🎭 Genres: Animation, Horror, Science Fiction, Action, Thriller\\n\\n📅 Release date: 2016-08-17\\n\\n⏱ 92 minutes\\n\\n🌐 Language: Korean\\n\\n🌍 Country: South Korea\\n\\n💬 <i>It all started here.</i>\\n\\n📝 <b>Story</b>\\n\\nWhen a zombie virus erupts from Seoul Station, a young woman fights to survive on the streets while her boyfriend and father track her down.\",\"detailsMessageHtml\":null,\"inlineKeyboard\":{\"inline_keyboard\":[[{\"text\":\"▶ Watch Trailer\",\"url\":\"https://www.youtube.com/watch?v=Xz0NtBHcK20\"}],[{\"text\":\"📺 Where to Watch\",\"url\":\"https://www.themoviedb.org/movie/389868\"},{\"text\":\"IMDb\",\"url\":\"https://www.imdb.com/title/tt3845670/\"}],[{\"text\":\"➕ Add to Watchlist\",\"callback_data\":\"wl:add:movie:389868\"}]]},\"fallbackTextHtml\":\"<b>Seoul Station (2016)</b>\\n\\n⭐ Rating: 6.5/10 (519 votes)\\n\\n🎭 Genres: Animation, Horror, Science Fiction, Action, Thriller\\n\\n📅 Release date: 2016-08-17\\n\\n⏱ 92 minutes\\n\\n🌐 Language: Korean\\n\\n🌍 Country: South Korea\\n\\n💬 <i>It all started here.</i>\\n\\n📝 <b>Story</b>\\n\\nWhen a zombie virus erupts from Seoul Station, a young woman fights to survive on the streets while her boyfriend and father track her down.\"}",
+                "created_at_utc": "2026-11-10T17:46:27.351Z",
+                "id": 7,
+                "createdAt": "2026-11-10T17:56:24.854Z",
+                "updatedAt": "2026-11-10T17:56:24.854Z"
+              },
+              {
+                "record_key": "tg-48198947:7",
+                "session_id": "tg-48198947",
+                "request_id": "tg-48198947",
+                "user_id": "6616044941",
+                "chat_id": "6616044941",
+                "candidate_order": 7,
+                "total_candidates": 7,
+                "requested_count": 1,
+                "tmdb_id": 581392,
+                "media_type": "movie",
+                "title": "Peninsula",
+                "release_year": 2020,
+                "poster_url": "https://image.tmdb.org/t/p/w500/eeqvAzCccAZOhU3RfbvHB3s44S6.jpg",
+                "trailer_url": "https://www.youtube.com/watch?v=cRvHl1dThlg",
+                "where_to_watch_url": "https://www.themoviedb.org/movie/581392",
+                "imdb_url": "https://www.imdb.com/title/tt8850222/",
+                "delivery_status": "pending",
+                "card_payload_json": "{\"photoUrl\":\"https://image.tmdb.org/t/p/w500/eeqvAzCccAZOhU3RfbvHB3s44S6.jpg\",\"parseMode\":\"HTML\",\"captionHtml\":\"<b>Peninsula (2020)</b>\\n\\n⭐ Rating: 6.7/10 (2,710 votes)\\n\\n🎭 Genres: Horror, Action, Thriller, Adventure\\n\\n📅 Release date: 2020-07-15\\n\\n⏱ 116 minutes\\n\\n🌐 Language: English, Korean\\n\\n🌍 Country: South Korea\\n\\n💬 <i>Escape the apocalypse.</i>\\n\\n📝 <b>Story</b>\\n\\nA soldier and his team battle hordes of post-apocalyptic zombies in the wastelands of the Korean Peninsula.\",\"detailsMessageHtml\":null,\"inlineKeyboard\":{\"inline_keyboard\":[[{\"text\":\"▶ Watch Trailer\",\"url\":\"https://www.youtube.com/watch?v=cRvHl1dThlg\"}],[{\"text\":\"📺 Where to Watch\",\"url\":\"https://www.themoviedb.org/movie/581392\"},{\"text\":\"IMDb\",\"url\":\"https://www.imdb.com/title/tt8850222/\"}],[{\"text\":\"➕ Add to Watchlist\",\"callback_data\":\"wl:add:movie:581392\"}]]},\"fallbackTextHtml\":\"<b>Peninsula (2020)</b>\\n\\n⭐ Rating: 6.7/10 (2,710 votes)\\n\\n🎭 Genres: Horror, Action, Thriller, Adventure\\n\\n📅 Release date: 2020-07-15\\n\\n⏱ 116 minutes\\n\\n🌐 Language: English, Korean\\n\\n🌍 Country: South Korea\\n\\n💬 <i>Escape the apocalypse.</i>\\n\\n📝 <b>Story</b>\\n\\nA soldier and his team battle hordes of post-apocalyptic zombies in the wastelands of the Korean Peninsula.\"}",
+                "created_at_utc": "2026-11-10T17:46:27.351Z",
+                "id": 8,
+                "createdAt": "2026-11-10T17:56:24.854Z",
+                "updatedAt": "2026-11-10T17:56:24.854Z"
+              }
+            ]
+          },
+          "error": null
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ],
+    "store data trigger": [
+      {
+        "json": {
+          "attempt": true,
+          "payload": {
+            "session": {
+              "sessionId": "tg-48198954",
+              "requestId": "tg-48198954",
+              "userId": 6616044941,
+              "chatId": 6616044941,
+              "messageId": 20,
+              "queryText": "find the latest Japanese science fiction movies",
+              "requestedCount": 1,
+              "requestedCountSource": "intent_parser",
+              "region": "IN",
+              "mediaType": "movie",
+              "receivedAtUtc": "2026-11-11T08:02:00.000Z",
+              "totalCandidates": 1,
+              "preparedCount": 1
+            },
+            "summary": {
+              "inputCount": 1,
+              "preparedCount": 1,
+              "missingTrailerCount": 0,
+              "status": "ready"
+            },
+            "records": [
+              {
+                "recordKey": "tg-48198954:1",
+                "sessionId": "tg-48198954",
+                "requestId": "tg-48198954",
+                "userId": 6616044941,
+                "chatId": 6616044941,
+                "candidateOrder": 1,
+                "totalCandidates": 1,
+                "requestedCount": 1,
+                "tmdbId": 1381071,
+                "mediaType": "movie",
+                "title": "Godzilla Minus Zero",
+                "originalTitle": "ゴジラ-0.0",
+                "releaseDate": "2026-11-03",
+                "releaseYear": 2026,
+                "rating": 7.782,
+                "voteCount": 140,
+                "genres": [
+                  "Science Fiction",
+                  "Horror",
+                  "Action"
+                ],
+                "overview": "War reduced Japan to zero, and Godzilla plunged it into minus. Two years have passed since then, and the country has faced agonizing struggles to achieve recovery and finally reclaim its daily life. Just as humanity managed to cling to a hard-won peace, a new threat strikes, crushing hope in an instant. There is no third time. Everything ends here.",
+                "posterUrl": "https://image.tmdb.org/t/p/w500/hSmIJluOJmTWvJs4d7kHRxjc8s8.jpg",
+                "trailerUrl": "https://www.youtube.com/watch?v=pWJjYoqVSjQ",
+                "whereToWatchUrl": "https://www.themoviedb.org/movie/1381071",
+                "imdbUrl": "https://www.imdb.com/title/tt34384661/",
+                "deliveryStatus": "pending",
+                "cardPayloadJson": "{\"photoUrl\":\"https://image.tmdb.org/t/p/w500/hSmIJluOJmTWvJs4d7kHRxjc8s8.jpg\",\"parseMode\":\"HTML\",\"captionHtml\":\"<b>Godzilla Minus Zero (2026)</b>\\n\\n⭐ Rating: 7.8/10 (140 votes)\\n\\n🎭 Genres: Science Fiction, Horror, Action\\n\\n📅 Release date: 2026-11-03\\n\\n⏱ 135 minutes\\n\\n🌐 Language: Japanese, English\\n\\n🌍 Country: Japan\\n\\n💬 <i>There is no third time. Everything ends here.</i>\\n\\n📝 <b>Story</b>\\n\\nWar reduced Japan to zero, and Godzilla plunged it into minus. Two years have passed since then, and the country has faced agonizing struggles to achieve recovery and finally reclaim its daily life. Just as humanity managed to cling to a hard-won peace, a new threat strikes, crushing hope in an instant. There is no third time. Everything ends here.\",\"detailsMessageHtml\":null,\"inlineKeyboard\":{\"inline_keyboard\":[[{\"text\":\"▶ Watch Trailer\",\"url\":\"https://www.youtube.com/watch?v=pWJjYoqVSjQ\"}],[{\"text\":\"📺 Where to Watch\",\"url\":\"https://www.themoviedb.org/movie/1381071\"},{\"text\":\"IMDb\",\"url\":\"https://www.imdb.com/title/tt34384661/\"}],[{\"text\":\"➕ Add to Watchlist\",\"callback_data\":\"wl:add:movie:1381071\"}]]},\"fallbackTextHtml\":\"<b>Godzilla Minus Zero (2026)</b>\\n\\n⭐ Rating: 7.8/10 (140 votes)\\n\\n🎭 Genres: Science Fiction, Horror, Action\\n\\n📅 Release date: 2026-11-03\\n\\n⏱ 135 minutes\\n\\n🌐 Language: Japanese, English\\n\\n🌍 Country: Japan\\n\\n💬 <i>There is no third time. Everything ends here.</i>\\n\\n📝 <b>Story</b>\\n\\nWar reduced Japan to zero, and Godzilla plunged it into minus. Two years have passed since then, and the country has faced agonizing struggles to achieve recovery and finally reclaim its daily life. Just as humanity managed to cling to a hard-won peace, a new threat strikes, crushing hope in an instant. There is no third time. Everything ends here.\"}"
+              }
+            ]
+          }
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Validate & Split Storage Records": {
+      "main": [
+        [
+          {
+            "node": "Insert new row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert new row": {
+      "main": [
+        [
+          {
+            "node": "prepare stored row data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "prepare stored row data": {
+      "main": [
+        [
+          {
+            "node": "Send Initial Recommendation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "store data trigger": {
+      "main": [
+        [
+          {
+            "node": "Validate & Split Storage Records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "40337e0a-5678-46a5-bcf7-e521ba2da692",
+  "meta": {
+    "instanceId": "a4743db3ca9dfc26ce75aec78cad7691da9a3c286209f2862dca589208a57c6b"
+  },
+  "nodeGroups": [],
+  "id": "ATrR3KYGmS4U3Bka",
+  "tags": []
+}
