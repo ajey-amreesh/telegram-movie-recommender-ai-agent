@@ -160,29 +160,26 @@ The 16-page document includes actual application screenshots demonstrating recom
 
 The following six-part technical walkthrough covers the project architecture, workflow implementation, testing, and Telegram interactions.
 
-### Part 1 — Introduction & Challenges
 
-[▶ Watch Part 1](https://youtu.be/mIR2XoDh7zA)
+### Part 1 — User Command Workflow
 
-### Part 2 — User Command Workflow
+[▶ Watch Part 1](https://youtu.be/gCeUHbSol3s)
 
-[▶ Watch Part 2](https://youtu.be/gCeUHbSol3s)
+### Part 2 — User Message Workflow
 
-### Part 3 — User Message Workflow
+[▶ Watch Part 2](https://youtu.be/J--lsBTGW5Y)
 
-[▶ Watch Part 3](https://youtu.be/J--lsBTGW5Y)
+### Part 3 — Recommendation Testing & Telegram Output
 
-### Part 4 — Recommendation Testing & Telegram Output
+[▶ Watch Part 3](https://youtu.be/kPUBbpHiMQk)
 
-[▶ Watch Part 4](https://youtu.be/kPUBbpHiMQk)
+### Part 4 — Callback Workflow
 
-### Part 5 — Callback Workflow
+[▶ Watch Part 4](https://youtu.be/N19bSgWJqQQ)
 
-[▶ Watch Part 5](https://youtu.be/N19bSgWJqQQ)
+### Part 5 — Direct Movie & Series Information Routing
 
-### Part 6 — Direct Movie & Series Information Routing
-
-[▶ Watch Part 6](https://youtu.be/lr2Dj2aNIJs)
+[▶ Watch Part 5](https://youtu.be/lr2Dj2aNIJs)
 
 **Language Note:** The original demonstrations are narrated in Tamil to make the technical walkthrough accessible to my native-speaking community. English subtitles are available through YouTube CC → Auto-translate → English. The project documentation is provided in English.
 
